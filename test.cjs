@@ -15,8 +15,8 @@ for(let pos of [[0,1],[1,0],[20,21],[21,20]]){
  const s=opening(0);s.cells[pos[0]]='sun';s.cells[pos[1]]='wind';
  close(grid(s).tw,3.52+.9+.8+.9+.4)
 }
-// Scores on old shared challenges survive, but only completed v5 runs rank.
-const opp=src.match(/const mayorCode='([a-z0-9]+)'/)[1],boss=replay(opp);
+// Scores on old shared challenges survive, but these fixtures check completed v5 runs.
+const opp='i2x2h1a050d11b0e1607022202i181191a0403',boss=replay(opp);
 assert(seed.modern&&boss.modern&&boss.end);
 assert.equal(seed.code,'00x');assert.equal(tally(boss).held,21);assert.equal(tally(boss).won,4);
 const v4='i22h1a050d11b0e1607022202i181191a0403',legacy=replay(v4);
@@ -152,3 +152,148 @@ mixer.score.set(false);assert.equal(advance(1),0);
 
 for(const cue of ['blast','hit','alarm','win','lose','loot','dispatch','launch','deal','click'])mixer.cue(cue,1,3);
 mixer.rest();console.log('Audio checks passed', {calm,fast});
+
+
+// Mission rotation, deterministic interaction logs and public playthrough counts.
+{
+ const {catalogue,emptyData,odds,drawMissions,campaignStart,slotAt,missionSeed,
+  completeMission,decodeMicro,lootFor,readRecord,aggregate,roll,deal,places,place,resolveCall,
+  replay,tally,rankings,pair36}=new Function(src.split('// End engine')[0]+
+  ';return {catalogue,emptyData,odds,drawMissions,campaignStart,slotAt,missionSeed,completeMission,decodeMicro,lootFor,readRecord,aggregate,roll,deal,places,place,resolveCall,replay,tally,rankings,pair36}')();
+ assert.equal(catalogue.length,8);
+ assert.equal(new Set(catalogue.map(g=>g.name)).size,8);
+ assert.deepEqual([0,149,150,899,900,1000].map(lootFor),[0,0,1,5,6,6]);
+ const local=emptyData(),publicCounts=emptyData(),neutral=odds(local,publicCounts);
+ assert.equal(new Set(neutral).size,1);
+ local[1]=[20,0,0,0];local[2]=[20,19,0,0];local[3]=[20,19,18,0];local[4]=[20,19,18,16];
+ publicCounts[5]=[20,0,0,0];publicCounts[6]=[20,20,20,0];
+ const weights=odds(local,publicCounts);
+ assert(weights.every(n=>n>0&&Number.isFinite(n)));
+ assert(weights[1]<weights[2]&&weights[2]<weights[3]&&weights[3]<weights[4]);
+ assert(weights[5]<weights[0]&&weights[6]>weights[0]);
+ function samples(w){
+  const first=w.map(()=>0);
+  for(let k=0;k<6000;k++){
+   let j=0;
+   const line=drawMissions(w,()=>roll(k,300+j++));
+   assert.match(line,/^[0-7]{5}$/);assert.equal(new Set(line).size,5);
+   first[+line[0]]++
+  }
+  const sum=w.reduce((a,b)=>a+b,0);
+  first.forEach((n,i)=>assert(Math.abs(n/6000-w[i]/sum)<.025,'Biased first pick '+i));
+  return first
+ }
+ samples(neutral);const sampled=samples(weights);assert(sampled[4]>sampled[1]*2);
+ for(const line of ['','1234','12345a','12341','12348','1234x']){
+  assert.equal(campaignStart(13,line),null);
+  assert.equal(replay('0dv'+line),null)
+ }
+ // Search the clickable surface with valid, quantized UI coordinates.
+ function play(s){
+  const id=+s.line[slotAt(s)],g=catalogue[id],seed=missionSeed(s),live=g.init(seed);
+  let payload='';
+  for(let i=0;!live.done;i++){
+   if(id===7){
+    assert(i<160);
+    const steer=Math.round(17+13*Math.sin(i*.4));
+    g.run(live,steer);payload+=steer.toString(36);continue
+   }
+   assert(i<12,'Too many moves in '+g.name);
+   const tick=30+i*60;
+   const accept=(x,y)=>{
+    if(!g.act(live,x,y,tick))return false;
+    payload+=pair36(x)+pair36(y)+tick.toString(36).padStart(3,'0');return true
+   };
+   let acted=false;
+   if(id===3)acted=accept([160,430,720][i%3],451);
+   if(id===4)acted=accept(85+120*(live.files[i]%4),80+120*Math.floor(live.files[i]/4));
+   for(let j=0;!acted&&j<1170;j++){
+    const pos=(j+127*i)%1170;
+    acted=accept(10+20*(pos%45),10+20*Math.floor(pos/45))
+   }
+   assert(acted,'No accepted move for '+g.name)
+  }
+  const pts=decodeMicro(g,seed,payload);
+  assert(Number.isInteger(pts)&&pts>=0&&pts<=1000);assert.equal(pts,live.score);
+  if(id===4)assert.equal(pts,1000);
+  assert.equal(decodeMicro(g,seed,payload.slice(0,-1)),null);
+  assert.equal(decodeMicro(g,seed,payload+'0000000'),null);
+  if(id!==7){
+   assert.equal(decodeMicro(g,seed,'zzzz'+payload.slice(4)),null);
+   if(payload.length>=14)assert.equal(decodeMicro(g,seed,payload.slice(0,11)+'000'+payload.slice(14)),null)
+  }
+  for(const bad of ['','!',payload+'x',payload.slice(1),'z'.repeat(161)])assert.equal(completeMission(s,bad,0),null);
+  assert.equal(completeMission(s,payload,2),null);
+  for(const payout of [0,1]){
+   const next=completeMission(s,payload,payout);
+   assert(next);assert.equal(next.t,s.t);assert.equal(next.raids.at(-1).points,pts);
+   assert.equal(next.funds,s.funds+(payout?0:lootFor(pts)));
+   assert.equal(next.mandate,Math.min(100,s.mandate+(payout?4*lootFor(pts):0)));
+   assert.equal(completeMission(next,payload,payout),null);
+   assert.deepEqual(replay(next.code),next);
+   assert.equal(replay(next.code.slice(0,-1)),null);
+   assert.equal(replay(next.code.slice(0,-1)+'2'),null)
+  }
+  return completeMission(s,payload,id%2)
+ }
+ function run(line,howMany){
+  let s=campaignStart(18,line);
+  assert.equal(s.code,'0iv'+line);
+  assert.equal(slotAt(s),0);
+  assert.deepEqual(replay(s.code),s);
+  while(!s.end){
+   if(s.pending){s=resolveCall(s,0);continue}
+   const n=slotAt(s);
+   if(n<howMany&&n===s.raids.length)s=play(s);
+   const available=places(s,deal(s)[0]);assert(available.length);
+   s=place(s,0,available[0])
+  }
+  assert.equal(s.raids.length,howMany);
+  assert.equal(tally(s).raidPoints,s.raids.reduce((sum,r)=>sum+r.points,0));
+  assert.deepEqual(replay(s.code),s);return s
+ }
+ const full=run('12347',5),other=run('56712',5),skipped=run('12347',0);
+ const entry=(number,name,s)=>({number,state:'open',user:{type:'User',login:name},
+  title:'Ecotechnotopia v6 999999 pts',body:'Challenge my world: https://liseman.github.io/ecotechnotopia/#grid-'+s.code});
+ const a=entry(1,'Sam',full),b=entry(2,'sAM',skipped),c=entry(3,'Jess',other);
+ assert.deepEqual(readRecord(a).s,full);assert.deepEqual(readRecord(c).s,other);
+ assert.equal(rankings([a])[0].points,tally(full).points);
+ assert.equal(rankings([a,b,c]).length,2);
+ const rejected=[{...a,state:'closed'},{...a,pull_request:{}},{...a,body:a.body+'!'},{...a,title:'invalid'},
+  {...a,user:{login:'Sam',type:'Bot'}},entry(10,'Eve',campaignStart(2,'12345'))];
+ for(const r of rejected)assert.equal(readRecord(r),null);
+ const counts=aggregate([a,c,b,...rejected]);
+ assert.deepEqual(counts[0],[0,0,0,0]);
+ assert.deepEqual(counts[1],[2,1,1,0]);assert.deepEqual(counts[3],[1,0,0,0]);
+ assert.deepEqual(counts[5],[1,1,1,0]);assert.deepEqual(counts[7],[2,1,1,0]);
+ console.log('Mission weights, all seven microgames, full v6 replays and public samples passed')
+}
+
+// The fifth slot can also be a heist. It should be worth exactly one payout.
+{
+ const {campaignStart,slotAt}=new Function(src.split('// End engine')[0]+';return {campaignStart,slotAt}')();
+ const dates=[new Set(),new Set(),new Set(),new Set(),new Set()];
+ const challenge=src.match(/const mayorCode='([a-z0-9]+)'/)[1];
+ assert.equal(tally(replay(challenge)).points,27892);
+ for(let seed=0;seed<1296;seed++){
+  const target=seed%5;
+  let s=campaignStart(seed,'1234'.slice(0,target)+'0'+'1234'.slice(target));
+  dates.forEach((d,i)=>d.add(s.dates[i]));
+  while(!s.end){
+   if(s.pending){s=resolveCall(s,0);continue}
+   if(slotAt(s)===target&&!s.raids.length){
+    const next=raidResult(s,'560056005600',seed%2);
+    assert(next&&next.raids[0].points<=1000);
+    assert.equal(next.raids[0].level,target);
+    assert.equal(raidResult(next,'560056005600',0),null);
+    s=next
+   }
+   if(seed<12)assert.equal(raidResult(s,'560056005600',0),null);
+   s=place(s,0,places(s,deal(s)[0])[0])
+  }
+  assert.equal(s.raids.length,1);
+  assert.deepEqual(replay(s.code),s)
+ }
+ assert.deepEqual(dates.map(d=>d.size),[1,3,3,3,4]);
+ console.log('1,296 randomized mission schedules passed, including all five heist positions')
+}
