@@ -14,7 +14,7 @@ The casino has power. The maternity ward has candles. You're four years from a g
 
 ## The first 13 seconds
 
-Hit **Floor it**. Steer with the arrow keys, A/D or tap a lane. Gold cargo buys political clout. Three collisions cost you Street support and add two heat. You can skip the chase and go straight to the cabinet. Turn on sound for pickup and crash effects.
+Hit **Floor it**. Steer with the arrow keys, A/D or tap a lane. Gold cargo buys political clout. Three collisions cost you Street support and add two heat. You can skip the chase and go straight to the cabinet. The first click starts KILL FM, an original real-time Web Audio score. The cabinet uses half-time breaks. Chase mode adds faster drums, acid bass, stereo sirens, skidding, passing patrols and cargo streaks. Click Music to toggle the score separately. Vol cycles through mute, low, loud and normal. M toggles master mute. Preferences stay in this browser. Switching tabs suspends playback.
 
 ## The next 24 years
 
