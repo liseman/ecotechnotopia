@@ -2,22 +2,24 @@
 
 [Play](https://liseman.github.io/ecotechnotopia/) · [Astra Games](https://astra-games.ycombinator.com/g/ecotechnotopia-1x0) · [Screenshots](https://github.com/liseman/ecotechnotopia#screenshots)
 
-Your mayor is a frog. Your banker is an actual shark. You have eight moves to power the planet and cool it back to 2010, then eight more to keep it there. That coal money is starting to look good.
+Raid the fossil cartel’s orbital bank. Short oil. Cool Earth and give everyone American levels of electricity by 2030. You have eight moves. Then the people you screwed come to collect.
 
-## How it works
+## The first minute
 
-Each build changes a persistent isometric island. Give up a coal site for an aerosol balloon fleet and both temperature and power fall. A linked chain of unlike clean generators can save the grid. The mayor, the banker and a cooling crisis may have other ideas.
+Open [President Cruz’s challenge](https://liseman.github.io/ecotechnotopia/#grid-i2v013572h1a050d11b0e1607022202i181191a0403). Go straight into Orbital Heist. Bounce a shot off the wall into a splitter, then detonate it. Spend the haul on your grid or buy votes. Replace a coal plant with a cooling fleet. Watch the temperature fall and the power shortage get worse.
 
-One HTML file contains the original tile artwork, illustrated cast, animated ocean, climate model, 158 BPM reactive score and replay engine. A challenge code reconstructs the same world and computes the score from moves. The global leaderboard reads public GitHub issues.
+With every build, your planet changes. At 60% support you can tell your creditors to get lost. They can embargo you. Miss enough years of the electricity and temperature targets and you’ll lose the election. You can meet the targets and still kill more people than doing nothing.
+
+## How I made it
+
+I built the game with Codex. Drag to orbit the 3D planet, then zoom down to your city. The camera and picking code use the same perspective projection. WebGL renders spherical terrain, satellites, clouds and the city. Browsers without WebGL can render the same geometry in software. One HTML file contains the planet, portraits, eight playable missions, an adaptive 158 BPM soundtrack, a climate and energy model and a replay engine. No installation, server build or external game engine required.
+
+Five different missions surface at changing points each run. Opening, finishing and retrying missions influences future draws in your browser. The game also learns which rewards players claim in voluntarily published leaderboard replays. A friend's challenge reproduces the same world and lineup.
 
 ## Creative prompt, condensed
 
-Build an original, shareable climate game called Ecotechnotopia. Give everyone American levels of electricity, cool Earth to 2010 warming by 2030 and keep it there. Explore nuclear buildouts, renewables, fossil fuels, stratospheric aerosol injection and carbon removal. Include scores, badges, global rankings and real-world action. Draw inspiration from Road to 10 Gigatons, Half-Earth Socialism, Reflective’s simulator, GTA VI, Polytopia and 18 words.
+Make an original, shareable 3D climate strategy game called Ecotechnotopia. Turn the island into an entire planet surrounded by space. Give everyone American levels of electricity and return Earth to 2010 warming by 2030. Hold both targets through 2050. Explore nuclear buildouts, renewables, fossil fuels, stratospheric aerosol injection and carbon removal. Show annual lives saved and species preserved against business as usual, including tipping events. Expose uncertainty. Include dark humor, political consequences, unpredictable missions with real stakes, original music, global scores and real-world actions.
 
-Add dark humor, music, randomness and consequences. Estimate lives saved and species preserved against business as usual with tipping events. Use Make Sunsets’ $10B annual scenario for half a degree of cooling and expose uncertainty. Replace disconnected minigames with one coherent game.
+Inspirations include Road to 10 Gigatons, Half-Earth Socialism, Reflective’s simulator, GTA VI, Polytopia and 18 words.
 
-## Demo
-
-Open the mayor’s challenge in the README. Replace coal with balloons, build a coastal nuclear and wind pair, then let Mayor Ribbit explain his stimulus plan. Check the Impact forecast before accepting the loan shark’s terms. Compare the species chart to business as usual and challenge a friend.
-
-The creator co-founded Make Sunsets. All impact figures are speculative game estimates.
+I co-founded Make Sunsets. The game uses our $10 billion annual cost scenario for half a degree of cooling. The outcomes are speculative. See Model & sources in the game for details.
