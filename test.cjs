@@ -14,3 +14,8 @@ for(let i=0;i<1000;i++){
  for(let row of rows)for(let v of Object.values(row).flat())assert(typeof v==="boolean"||Number.isFinite(v));
 }
 console.log('Model checks passed');
+const board=new Function(src.split('// Orthographic')[0]+src.slice(src.indexOf('const code=e=>'),src.indexOf('const home='))+';return standings')();
+const run=(number,login,title='EcoRun v1 9,4,2,0,0.75,2,1,1')=>({number,user:{login,type:'User'},title,state:'open'});
+const list=board([run(5,'Alice'),run(2,'Bob'),run(1,'Alice','EcoRun v1 9,4,2,0,0.75,2,1,2'),run(8,'Eve','EcoRun v1 99,4,2,0,0.75,2,1,1'),run(9,'Clare','9999999'),{...run(6,'Sam'),state:'closed'},run(12,'<img>'),{...run(7,'Pat'),pull_request:{}}]);
+assert.deepEqual(list.map(d=>[d.name,d.points]),[['Bob',9737],['Alice',9737]]);
+console.log('Global score checks passed');
