@@ -34,3 +34,23 @@ assert.equal(half[4].sai,10);
 assert.equal(simulate([0,0,0,0,0,10])[4].dac,0);
 assert(half[24].lives>0&&half[24].species>0);
 console.log('Night Shift replay, climate, 1296 traffic seeds and ranking checks passed');
+// Exercise the live sequencer with a virtual Web Audio clock.
+const audioSrc=src.slice(src.indexOf('function sequencer('),src.indexOf('let mixBus,volume'));
+let nodes=0,starts=0,callbacks=[];
+const param=()=>({setValueAtTime:verify,linearRampToValueAtTime:verify,exponentialRampToValueAtTime:verify,setTargetAtTime:verify});
+function verify(...xs){assert(xs.every(Number.isFinite))}
+function node(){
+ nodes++;
+ return Object.assign(Object.fromEntries('gain frequency Q threshold knee attack release ratio pan delayTime'.split(' ').map(k=>[k,param()])),{connect(){},start(...xs){verify(...xs);starts++},stop:verify,getFloatTimeDomainData(){}})
+}
+const ac=new Proxy({sampleRate:8000,currentTime:0,state:'running',createBuffer:()=>({getChannelData:()=>new Float32Array(16000)})},{get:(o,k)=>o[k]??node});
+const factory=new Function('setInterval','document','$', 'let musicOn=true,volume=.6,driving=false,bauMode=false,storyOn=true,S={heat:0},running=false;'+audioSrc+';return [makeMixer,()=>driving=true]');
+const [makeMixer,chase]=factory(f=>callbacks.push(f),{},()=>({style:{setProperty(){}}}));
+const mixer=makeMixer(ac);
+function advance(seconds){const before=starts;for(let i=0;i<seconds*30;i++){ac.currentTime+=1/30;callbacks.forEach(fn=>fn())}return starts-before}
+const calm=advance(24);chase();const fast=advance(24);assert(fast>calm&&calm>0);
+mixer.score.set(false);assert.equal(advance(1),0);
+mixer.ride(1,0,1,.5,3);
+for(const cue of ['hit','skid','pass','alarm','win','lose','loot','dispatch','launch','deal','click'])mixer.cue(cue,1,3);
+mixer.rest();assert(!src.slice(src.indexOf('function highway('),src.indexOf('let storyOn')).includes("cue(!trace"));
+console.log('Audio checks passed', {calm,fast});
