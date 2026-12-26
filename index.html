@@ -23,7 +23,7 @@ dialog{width:min(500px,95%);max-height:90dvh}dialog::backdrop{background:#080721
 @media(max-width:860px){main{grid-template-columns:1fr}#stage{height:45vh;min-height:310px}header{flex-wrap:wrap;padding:12px 0}nav button{padding:7px;font-size:12px}#date .num{font-size:30px}#score .num{font-size:22px}#hint{font-size:10px}#metrics{gap:3px}article{padding:8px 5px;border-radius:10px}article small,article div:last-child{font-size:10px;letter-spacing:0}article .num{font-size:17px}aside{padding:14px}header h1{font-size:26px}nav{gap:4px}#orbit{bottom:10%}#sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.group{grid-column:1/-1;margin:4px 0}output,label{font-size:12px}.dot{display:none}#time{font-size:12px}}
 @media(max-width:525px){nav{width:100%}nav button{flex:1}header{justify-content:center}#stage{height:38vh}main{gap:8px}#score small,#date small{font-size:9px}#sliders label span{font-size:11px}}
 </style>
-<header><h1><span>Eco</span>technotopia</h1><nav><button id="rank">★ Runs</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
+<header><h1><span>Eco</span>technotopia</h1><nav><button id="rank">★ Global ranks</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
 <main><section><div id="stage"><canvas id="world" aria-label="Drag to spin your planet"></canvas>
 <div id="date"><small class="tag" id="mode">Projection</small><div class="num" id="year"></div></div>
 <div id="score"><small>★ Planet points</small><div class="num" id="pts"></div></div>
@@ -191,7 +191,7 @@ canvas.onpointerup=e=>{if(drag&&drag[2]<6){let rect=canvas.getBoundingClientRect
  show('Planet radio · '+scene.y,'<p>'+(city?(scene.power>=1.5?'“The lights stayed on all night. The ice cream factory just opened a night shift.”':'“The mayor wants a maglev. We’d settle for a working freezer.”'):(scene.temp>1.05?'“The reef called. It wants its old thermostat back.”':scene.temp<.95?'“This is a beach. Why are we selling mittens?”':'“Temperature on target. The ocean is still absorbing CO₂.”'))+'</p><b>'+scene.co2.toFixed(1)+' Gt CO₂ this year</b>')}drag=null};
 $('plus').onclick=()=>zoom=min(2.7,zoom*1.25);$('minus').onclick=()=>zoom=max(.65,zoom/1.25);
 function spin(){ $('spin').textContent=auto?'Ⅱ':'▶' }spin();$('spin').onclick=()=>{auto=!auto;spin()};
-let mix=initial.slice(),events=[],rows,result,running=false,timer,historyList=[],rival=null;
+let mix=initial.slice(),events=[],rows,result,running=false,timer,rival=null;
 const units=[' TW',' TW',' TW',' TW','°C',' Gt/y'],fmt=v=>Math.round(v).toLocaleString('en-US'),signed=v=>(v<-.05?'−':v>.05?'+':'')+(abs(v)>=1000?(abs(v)/1000).toFixed(1)+'k':abs(v).toFixed(1));
 function paint(el){el.style.setProperty('--p',100*(+el.value- +el.min)/(el.max-el.min)+'%')}
 function show(title,body){$('content').innerHTML='<h2>'+title+'</h2>'+body;$('modal').showModal()}
@@ -230,11 +230,9 @@ function fork(i){
 function finish(){
  stop();draw();let {win,points,held,badges}=result;
  if(win)confetti=Array.from({length:180},()=>({x:(rand()-.5)*canvas.clientWidth,y:-canvas.clientHeight*(.5+rand()),v:180+rand()*220,c:colors[Math.floor(rand()*6)]}));
- let entry={mix,events,points,held};historyList=[entry,...historyList.filter(e=>code(e)!==code(entry))].sort((a,b)=>b.points-a.points).slice(0,8);
- try{localStorage.ecoRuns=JSON.stringify(historyList)}catch{}
  let miss=rows.slice(4).find(d=>!d.ok);
- show(win?'You did it, Earthling!':'Almost a planet','<p><b>★ '+fmt(points)+' points · '+held+'/21 years held</b></p>'+(rival!==null?'<p>Rival score '+fmt(rival)+' · '+(points>rival?'You beat it!':'Try another build.')+'</p>':'')+'<p>'+(win?'Every person gets a US-sized slice of the grid through 2050. Try winning without the cable bailout.':'First miss in '+miss.y+'. '+(miss.power<1.5?'More generation needed.':'Check your cooling ceiling and treaty.'))+'</p><p>'+badges.join(' · ')+'</p><button id="challenge" class="gold">Challenge a friend</button><button id="retry">Remix</button><button id="act">Take action</button>');
- $('challenge').onclick=share;$('retry').onclick=()=>loadPlan(mix);$('act').onclick=actions
+ show(win?'You did it, Earthling!':'Almost a planet','<p><b>★ '+fmt(points)+' points · '+held+'/21 years held</b></p>'+(rival!==null?'<p>Rival score '+fmt(rival)+' · '+(points>rival?'You beat it!':'Try another build.')+'</p>':'')+'<p>'+(win?'Every person gets a US-sized slice of the grid through 2050. Try winning without the cable bailout.':'First miss in '+miss.y+'. '+(miss.power<1.5?'More generation needed.':'Check your cooling ceiling and treaty.'))+'</p><p>'+badges.join(' · ')+'</p><button id="publish" class="gold">Global ranks · Post score</button><button id="challenge">Challenge a friend</button><button id="retry">Remix</button><button id="act">Take action</button>');
+ $('publish').onclick=leaderboard;$('challenge').onclick=share;$('retry').onclick=()=>loadPlan(mix);$('act').onclick=actions
 }
 $('go').onclick=()=>{
  if(running){stop();draw();return}
@@ -248,8 +246,50 @@ $('go').onclick=()=>{
  $('timeline').value=y+1;draw()},400)
 };
 const code=e=>[...e.mix,...e.events].join(','),valid=e=>e.mix.length===6&&e.mix.every((v,i)=>Number.isFinite(v)&&v>=0&&v<=limits[i]&&Math.abs(v*100-Math.round(v*100))<1e-8)&&e.events.length<=2&&e.events.every(v=>[1,2].includes(v));
-try{historyList=JSON.parse(localStorage.ecoRuns||'[]').filter(valid).slice(0,8)}catch{}
-$('rank').onclick=()=>{show('Local high scores','<p>Top eight on this device. Tap a run to remix it.</p>'+historyList.map((e,i)=>'<button id="r'+i+'">#'+(i+1)+' ★ '+fmt(e.points)+' · '+fmt(e.held)+'/21</button>').join('')+'<p>'+(historyList.length?'':'Finish a run to claim the first spot.')+'</p>');historyList.forEach((e,i)=>$('r'+i).onclick=()=>loadPlan(e.mix,e.events))};
+// Scores are derived from the public replay, never a claimed point total.
+function standings(issues){
+ const best=new Map();
+ for(const item of issues){
+  if(item.pull_request||item.state!=='open'||item.user?.type!=='User')continue;
+  const name=item.user.login;
+  if(!/^[a-z0-9-]{1,39}$/i.test(name))continue;
+  const match=/^EcoRun v1 ([0-9.,]{15,64})$/.exec(item.title);
+  if(!match)continue;
+  const moves=match[1].split(',').map(Number),e={mix:moves.slice(0,6),events:moves.slice(6)};
+  if(e.events.length!==2||!valid(e)||code(e)!==match[1])continue;
+  const score={...e,...evaluate(simulate(e.mix,e.events)),name,id:item.number};
+  const old=best.get(name);
+  if(!old||old.points<score.points||old.points===score.points&&score.id<old.id)best.set(name,score)
+ }
+ return [...best.values()].sort((a,b)=>b.points-a.points||a.id-b.id)
+}
+const home='https://github.com/liseman/ecotechnotopia';
+let boardRequest=0;
+async function leaderboard(){
+ const request=++boardRequest,run=events.length===2&&!running?code({mix,events}):null;
+ const send=run?'<p>Publish your replay and GitHub username by clicking <b>Create</b> in the prefilled public issue. Keep its title unchanged. Return here and refresh.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent('EcoRun v1 '+run)+'&body='+encodeURIComponent('Play this run: https://liseman.github.io/ecotechnotopia/#'+run)+'">Post '+fmt(result.points)+' pts ↗</a>':'<p>Finish a run to post your score via GitHub.</p>';
+ show('Global leaderboard','<p>Personal bests worldwide · Tap a player to challenge their grid.</p><div id="board">Checking scores…</div>'+send+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="practice">Atomic beach party · 9,737 ★</button>');
+ $('practice').onclick=()=>decode('9,4,2,0,0.75,2,1,1');
+ $('refresh').onclick=leaderboard;
+ try{
+  const all=[];
+  for(let page=1;;page++){
+   const res=await fetch('https://api.github.com/repos/liseman/ecotechnotopia/issues?state=open&per_page=100&page='+page,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
+   if(!res.ok)throw Error();
+   const part=await res.json();all.push(...part);
+   if(request!==boardRequest||!$('board'))return;
+   if(part.length<100)break
+  }
+  const scores=standings(all),board=$('board');
+  board.textContent=scores.length?fmt(scores.length)+' players · Highest score first':'No ranked players yet. Claim the first spot!';
+  for(const [i,e] of scores.entries()){
+   let b=document.createElement('button');b.style.width='100%';b.className='row';
+   b.textContent=(['🥇','🥈','🥉'][i]||'#'+(i+1))+' '+e.name+' · '+fmt(e.points)+' ★ · '+e.held+'/21';
+   b.style.overflowWrap='anywhere';b.onclick=()=>decode(code(e));board.append(b)
+  }
+ }catch{if($('board')&&request===boardRequest)$('board').textContent='Couldn’t reach GitHub. Check your connection or retry later if rate limited.'}
+}
+$('rank').onclick=leaderboard;
 function share(){
  let offline=location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname),url=offline?'World code '+code({mix,events}):location.href.split('#')[0]+'#'+code({mix,events});
  let msg='I gave Earth '+rows[24].power.toFixed(2)+' kW/person at +'+rows[24].temp.toFixed(2)+'°C in 2050. '+result.held+'/21 years on target. Beat my '+fmt(result.points)+' '+(events.length===2?'':'projected ')+'points in Ecotechnotopia! '+url,q=encodeURIComponent(msg);
