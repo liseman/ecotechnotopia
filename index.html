@@ -103,7 +103,7 @@ dialog h3{margin:14px 0 6px;font-size:20px}
 dialog p{margin:9px 0;font-weight:560}
 dialog button,dialog a,#hand .choice{color:var(--ink);background:#e7ebdb;border:2px solid var(--ink);box-shadow:0 2px var(--ink);margin:3px 2px}
 #dismiss{border-radius:50%;width:36px;height:36px;font-size:23px;flex-shrink:0;background:#fff}
-#content #link{border:2px solid var(--ink);border-radius:10px;padding:11px;background:#fff;width:100%;font-size:14px;margin:7px 0}
+.proj .loan{font-size:11px;font-weight:900;color:#8c2316;margin-top:2px}#content #link{border:2px solid var(--ink);border-radius:10px;padding:11px;background:#fff;width:100%;font-size:14px;margin:7px 0}
 .callout{display:flex;gap:16px;align-items:center;margin:8px 0 18px}
 .callout .face{width:23%}
 .callout p{font-weight:850;font-size:clamp(15px,2.4vw,21px);letter-spacing:-.025em;line-height:1.22}
@@ -180,7 +180,7 @@ dialog{padding:15px}.callout{gap:9px}.callout .face{width:26%}#hand.alt{margin:1
 <div class="mission" id="brief"></div>
 <div class="deckhead"><span class="heavy" id="decklabel">Choose a project</span><span class="bank"><i class="coin"></i><b id="funds"></b></span></div>
 <div id="hand"></div>
-<div class="income" id="income"><span>+2 funds per build</span><span>Mix clean neighbors for +0.4 TW</span></div>
+<div class="income" id="income"><span>+2 funds per build</span><span><b id="linkBonus">+0.4 TW per clean link</b></span></div>
 </aside>
 </main>
 <section id="outcome">
@@ -220,7 +220,7 @@ function opening(seed){
  const cells=Array(25).fill('');cells[12]='city';
  const a=[7,13,17,11],k=seed%4;
  cells[a[k]]=cells[a[(k+1)%4]]='coal';
- return {seed,cells,t:0,year:2026,funds:6,history:{},won:[],events:[],perk:'',shade:1,scale:1,code:seedName(seed),pending:false,end:false}
+ return {seed,cells,t:0,year:2026,funds:6,loan:false,history:{},won:[],events:[],perk:'',shade:1,scale:1,code:seedName(seed),pending:false,end:false}
 }
 function grid(s){
  let m=[.32,.85,.35,0,0,0],links=[],care=0,park=0,output=Array(25).fill(0),types=new Set();
@@ -234,7 +234,7 @@ function grid(s){
     links.push([i,j]);output[i]+=.2;output[j]+=.2
    }
   }else if(c==='sky')m[4]+=.65*s.shade;
-  else if(c==='coal')m[3]+=(s.newCoal?.includes(i)?2:1);
+  else if(c==='coal')m[3]+=s.newCoal?.includes(i)?2:1;
   else if(c==='sink')m[5]+=6;
   else if(c==='park')park++;
   else if(c==='care')care++
@@ -308,7 +308,7 @@ function deal(s){
  return [a,c===b?'atom':b,c]
 }
 function places(s,type){
- if(!type||s.pending||s.end||cards[type][1]>s.funds)return [];
+ if(!type||s.pending||s.end||(s.loan&&cards[type][1]>s.funds))return [];
  const out=[];
  s.cells.forEach((c,i)=>{
   if((c==='coal'&&type!=='coal')||c==='ruin'||(!c&&adjacent(i).some(j=>s.cells[j]&&s.cells[j]!=='ruin')))out.push(i)
@@ -320,7 +320,7 @@ function place(s,p,i){
  if(!type||!places(s,type).includes(i))return null;
  const cells=s.cells.slice(),t=s.t+1,year=years[t],newCoal=(s.newCoal||[]).filter(j=>j!==i);
  cells[i]=type;if(type==='coal')newCoal.push(i);
- const n={...s,t,cells,year,newCoal,history:{...s.history},funds:s.funds-cards[type][1]+2,code:s.code+digit(p)+digit(i),end:t===16};
+ const n={...s,t,cells,year,newCoal,history:{...s.history},loan:s.loan||cards[type][1]>s.funds,funds:Math.max(0,s.funds-cards[type][1])+2,code:s.code+digit(p)+digit(i),end:t===16};
  const {m,care,park}=grid(n);
  for(let y=Math.min(s.year+1,year);y<=year;y++)n.history[y]={m,care,park};
  if(!(t%4)){
@@ -364,7 +364,7 @@ function tally(s,path=forecast(s)){
  const rows=path.slice(1,s.year-2025),sum=k=>rows.reduce((a,d)=>a+d[k],0);
  const held=rows.filter(r=>r.y>=2030&&r.ok).length,won=s.won.filter(Boolean).length,links=grid(s).links.length;
  const lives=sum('lives'),species=sum('species'),cost=sum('cost');
- const points=Math.max(0,Math.round(held*500+(held===21?4000:0)+won*600+links*90+lives/3500+species*2-cost*5));
+ const points=Math.max(0,Math.round(held*500+(held===21?4000:0)+won*600+links*90+lives/3500+species*2-cost*5-(s.loan?900:0)));
  return {points,held,won,links,lives,species,cost}
 }
 function replay(code){
@@ -1458,13 +1458,14 @@ function preview(i){
   let note=diff?((diff>0?'+':'')+diff.toFixed(1)+' TW'):'';
   if(type==='sky')note='up to '+(.65*S.shade).toFixed(2)+'°C cooling';
   if(type==='park'||type==='care')note=cards[type][3];
-  hint='<strong>'+coord(i)+' · '+cards[type][0]+'</strong> '+note+(links?' · '+links+' link'+(links>1?'s':''):'');
+  hint='<strong>'+d.y+' preview · '+cards[type][0]+'</strong> '+note+(links?' · '+links+' link'+(links>1?'s':''):'');
   if(S.cells[i]==='coal')hint+=' · Scrap coal';
   meters(d)
  }else{
   if(i>=0&&S.cells[i])hint=S.cells[i]==='city'?'Capital · Solar roofs get a bonus next door.':(cards[S.cells[i]]?.[0]||'Ruins')+' · '+coord(i);
   meters(current)
  }
+ if(cards[type][1]>S.funds)hint+=' · <strong>Loan −900 pts</strong>';
  $('hint').innerHTML=hint
 }
 function choose(p){
@@ -1492,10 +1493,10 @@ function hand(){
  pack.forEach((type,p)=>{
   const [name,cost,base,text]=cards[type],b=document.createElement('button');
   let output=(base+(S.perk==='atom'&&type==='atom'?.8:S.perk==='green'&&['sun','wind'].includes(type)?.2:0))*(clean.includes(type)?S.scale:1);
-  const detail=type==='sky'?'Up to '+(.65*S.shade).toFixed(2)+'°C cooling':text;
-  b.className='proj';b.disabled=cost>S.funds;
-  b.innerHTML='<canvas width="160" height="160"></canvas><span><b>'+name+'</b><small>'+(base?'+'+(+output.toFixed(2))+' TW · ':'')+detail+'</small></span><span class="price">'+coin+(cost<0?'+':'')+Math.abs(cost)+'</span>';
-  b.setAttribute('aria-label',name+', '+(cost<0?'gain ':'cost ')+Math.abs(cost)+' funds, '+b.querySelector('small').textContent);
+  const detail=type==='sky'?'Up to '+(.65*S.shade).toFixed(3).replace(/0+$/,'')+'°C cooling':type==='wind'?'+'+Number((.9*S.scale).toFixed(3))+' TW on the coast':type==='sun'?'+'+Number((.7*S.scale).toFixed(3))+' TW beside the city':text;
+  b.className='proj';const short=cost>S.funds;b.disabled=short&&S.loan;
+  b.innerHTML='<canvas width="160" height="160"></canvas><span><b>'+name+'</b><small>'+(base?'+'+(+output.toFixed(3))+' TW · ':'')+detail+'</small>'+(short&&!S.loan?'<small class="loan">Shark loan · −900 pts</small>':'')+'</span><span class="price">'+coin+(cost<0?'+':'')+Math.abs(cost)+'</span>';
+  b.setAttribute('aria-label',name+', '+(cost<0?'gain ':'cost ')+Math.abs(cost)+' funds, '+b.querySelector('small').textContent+(short&&!S.loan?', loan costs 900 points':''));
   b.onclick=()=>choose(p);dragCard(b,p);box.append(b);islandIcon(b.querySelector('canvas'),type)
  });
  let wanted=S.t<=5&&!S.cells.includes('sky')||S.t>=8&&liveGrid.m[4]<1.02?'sky':null;
@@ -1508,23 +1509,25 @@ function paint(){
  const c=contract(S,S.pending||S.end?S.t/4-1:Math.floor(S.t/4)),remaining=4-S.t%4;
  const title=S.end?'Final edition':S.t<8?'Power the world by 2030.':'Hold the line to 2050.';
  $('headline').textContent=title;
- let msg='Give everyone US-level power. Cool Earth back to 2010. You have '+(8-S.t)+' builds.';
+ let msg='Eight builds to give everyone US-level power and cool Earth back to 2010. Then hold until 2050.';
  if(S.t&&!S.cells.includes('sky')&&S.t<=4)msg='Get SAI balloons up by 2029. Cooling takes two years. '+(8-S.t)+' builds left to hit both targets.';
- else if(S.t>0&&S.t<8)msg=(8-S.t)+' builds to 2030. '+(current.power<1.5?'Link different clean plants to grow your grid.':'Keep both meters green.');
- if(S.t>=8)msg=t.held+'/21 years on target. '+(path.slice(S.year-2025).find(d=>!d.ok)?'Next miss projected in '+path.slice(S.year-2025).find(d=>!d.ok).y+'. '+(path.slice(S.year-2025).find(d=>!d.ok).power<1.5?'Add power.':'Add cooling.'):'You’re on track. Retire coal and protect lives.');
+ else if(S.t>0&&S.t<8)msg=(8-S.t)+(S.t===7?' build':' builds')+' to 2030. '+(!S.cells.includes('sky')?'Missed the cooling window? Recover with SAI and score the later years.':current.power<1.5?'Link different clean plants to grow your grid.':'Keep both meters green.');
+ const miss=path.slice(S.year-2025).find(d=>!d.ok);
+ if(S.t>=8)msg=t.held+'/21 years on target. '+(miss?'Next miss projected in '+miss.y+'. '+(miss.power<1.5?'Add power.':'Add cooling.'):S.cells.includes('coal')?'On track. Can you retire coal?':'On track. Protect lives and habitats.');
  if(S.end)msg=t.held+' of 21 years on target · '+t.won+'/4 contracts won.';
  $('missionText').textContent=msg;
  $('worldname').textContent='World '+seedName(S.seed).toUpperCase()+(rival?' · Beat '+fmt(rival.points)+' pts':'');
- $('year').textContent=S.end?2050:S.pending?S.year:years[S.t+1];
- $('turn').innerHTML=S.end?'Final score':S.pending?'Incoming<br>call':'Build '+(S.t+1)+' / 16<br>'+(S.t<8?'Race to 2030':'Hold to 2050');
+ $('year').textContent=S.year;
+ $('turn').innerHTML=S.end?'Final score':S.pending?'Incoming<br>call':'Build '+(S.t+1)+' / 16<br>'+'Plan '+years[S.t+1];
  $('funds').textContent=S.funds+' funds';
  $('undo').disabled=!previousStates.length;
  $('brief').classList.toggle('done',c.done);
- $('brief').innerHTML=face(c.person)+'<section><div class="pair eyebrow"><span>'+(c.done?'✓ Met':(S.end||S.pending?'Missed':remaining+' builds left'))+'</span><span>Bonus +4 funds</span></div><b>'+c.title+' · '+Math.min(c.value,c.target)+'/'+c.target+'</b><p>'+c.desc+'</p></section>';
+ $('brief').innerHTML=face(c.person)+'<section><div class="pair eyebrow"><span>'+(c.done?'✓ Met':(S.end||S.pending?'Missed':'Bonus in '+remaining+(remaining===1?' build':' builds')))+'</span><span>'+((S.pending||S.end)?(c.done?'+4 funds paid':'0 funds'):'+4 funds')+'</span></div><b>'+c.title+' · '+Math.min(c.value,c.target)+'/'+c.target+'</b><p>'+c.desc+'</p></section>';
  stats(t,current);meters(current);
  const pause=S.end||S.pending;
  $('decklabel').textContent=pause?'Treasury':'Choose a project';
  $('income').hidden=pause;
+ $('linkBonus').textContent='Mix clean neighbors for +'+Number((S.scale*.4).toFixed(1))+' TW';
  view={cells:S.cells,links:liveGrid.links,level:Math.min(1,current.power/1.5),temp:current.temp};
  if(pause){
   legal=[];island.update(view);$('hand').className='alt';
@@ -1533,17 +1536,21 @@ function paint(){
   $('accept').onclick=S.pending?phone:finale;if(S.end)$('again').onclick=()=>fresh()
  }else hand()
 }
-function build(i){
+function build(i,agreed=false){
  if(S.pending||S.end||i<0)return;
  const n=place(S,selected,i);
  if(!n){toast('Build on a + tile');return}
+ if(n.loan&&!S.loan&&!agreed){
+  show('An offer with teeth','<div class="callout">'+face('shark')+'<div><p>“Short on funds? My interest rate is a perfectly legal 900 points.”</p>Loan Shark</div></div><p>Spend your remaining funds and take your only loan to build '+cards[pack[selected]][0]+'. You’ll get 2 funds for the next turn. Your final score loses 900 points.</p><button id="borrow" class="gold">Borrow & build · −900 pts</button><button id="refuse">Pick another card</button>');
+  $('borrow').onclick=()=>{closePanel();build(i,true)};$('refuse').onclick=()=>{closePanel();choose(0)};return
+ }
  arm();rushUntil=performance.now()+3900;
  const type=pack[selected],scrap=S.cells[i]==='coal',g=grid(n),bonus=g.links.length-liveGrid.links.length;
  const delta=g.tw-liveGrid.tw;
  previousStates.push(S);S=n;
  cue(scrap?'blast':type==='sky'?'launch':bonus?'loot':'deal',0,bonus);
  paint();island.burst(i);
- const output=delta>0?'+'+Number(delta.toFixed(2))+' TW':cards[type][0];
+ const output=Math.abs(delta)>.001?(delta>0?'+':'')+Number(delta.toFixed(2))+' TW':cards[type][0];
  toast((scrap?'Coal down! ':bonus?bonus+'× LINK! ':'')+output);
  if(S.end||S.pending){const on=S;setTimeout(()=>{if(S===on&&!$('modal').open)(S.end?finale:phone)()},650)}
 }
@@ -1581,14 +1588,14 @@ function finale(){
  const t=tally(S),[title,text,id]=ending(t);
  const badges=[t.held===21&&'21 green years',!S.cells.includes('coal')&&'Coal free',t.won===4&&'Clean sweep',t.links>=7&&'Grid genius',t.lives>=1e7&&'10M club',t.species>=1000&&'Ark builder'].filter(Boolean);
  show(title,'<div class="eyebrow">2050 · World '+seedName(S.seed).toUpperCase()+' · '+fmt(t.points)+' points'+(rival?' · '+(t.points>rival.points?'Rival beaten':t.points===rival.points?'Tied':'Rival wins'):'')+'</div><div class="callout">'+face(id)+'<div><p>'+text+'</p>'+cast[id]+'</div></div>'+badges.map(b=>'<span class="medal">'+b+'</span>').join('')+
- '<h3>'+t.held+'/21 years on target · '+t.won+'/4 contracts</h3><p>'+count(t.lives)+(t.lives<0?' extra deaths':' lives saved')+' and '+count(t.species)+(t.species<0?' extra extinctions':' species preserved')+' vs business as usual. '+money(t.cost)+' total cost.</p><p class="muted">Modeled 2027–50 totals. Check Impact for each year.</p><button id="post" class="gold">Post score ↗</button><button id="dare">Challenge a friend</button><button id="detail">Impact</button><button id="same">Try again</button><button id="random">New world</button><button id="act">Take action</button>');
+ '<h3>'+t.held+'/21 years on target · '+t.won+'/4 contracts</h3><p>'+count(t.lives)+(t.lives<0?' extra deaths':' lives saved')+' and '+count(t.species)+(t.species<0?' extra extinctions':' species preserved')+' vs business as usual. '+money(t.cost)+' total cost.'+(S.loan?' Shark loan deducted 900 points.':'')+'</p><p class="muted">Modeled 2027–50 totals. Check Impact for each year.</p><button id="post" class="gold">Post score ↗</button><button id="dare">Challenge a friend</button><button id="detail">Impact</button><button id="same">Try again</button><button id="random">New world</button><button id="act">Take action</button>');
  $('post').onclick=leaderboard;$('dare').onclick=share;$('detail').onclick=()=>report();$('same').onclick=()=>fresh(S.seed,rival);$('random').onclick=()=>fresh();$('act').onclick=actions;
  cue(t.held===21?'win':'lose')
 }
 function rules(){
  show('How to run the world','<div class="callout">'+face('mayor')+'<div><p>“All this used to be parking. Now it represents the entire planet.”</p>Mayor Ribbit</div></div>'+
  '<h3>1. Pick a card. Tap a +.</h3><p>The mint card is selected. Place one project per build. Each project represents a worldwide rollout. Tap a gold + to replace coal or reuse a ruin. You can undo moves, even after a disaster.</p>'+
- '<h3>2. Grow the grid</h3><p>Different clean power types sharing an edge add <b>0.4 TW per link</b>. Solar pays off next to the city. Wind loves the coast. Every 1 TW powers roughly 0.12 kW per person at the start.</p><p>Both original coal plants produce 1 TW each. New coal adds 2 TW and gives you 2 funds, but the pollution kills people. You get 2 more funds after every build. Complete a contract by the next call for 4 extra funds and 600 points. Funds are political spending tokens, separate from annual costs.</p>'+
+ '<h3>2. Grow the grid</h3><p>Different clean power types sharing an edge add <b>0.4 TW per link</b>. Solar pays off next to the city. Wind loves the coast. Every 1 TW powers roughly 0.12 kW per person at the start.</p><p>Both original coal plants produce 1 TW each. New coal adds 2 TW and gives you 2 funds, but the pollution kills people. You get 2 more funds after every build. Complete a contract by the next call for 4 extra funds and 600 points. Spend beyond your budget once per run with a shark loan for a 900-point penalty. Funds are game tokens, separate from annual costs.</p>'+
  '<h3>3. Cool it by 2030</h3><p>Deploy stratospheric aerosol injection (SAI) by 2029. Each fleet can offset up to 0.65°C. Automatic controls aim for +1°C. Cooling lags, and one fleet won’t last forever as underlying warming grows. Extra fleets add capacity. Carbon vaults slow warming but consume electricity.</p>'+
  '<h3>4. Hold both targets to 2050</h3><p>Build twice per year through 2030. Both projects count for that year. Each later build operates through the year shown, starting the year after the last build. Check Impact to see the future if you stop now.</p><p>Each year at ≥1.50 kW per person and +1°C ±0.05° earns 500 points starting in 2030. All 21 years earn 4,000 extra. Links earn 90 each. Add a point per 3,500 lives saved and two per species preserved. Subtract 5 per trillion spent. Negative impacts cost points too.</p>'+
  '<p class="muted">Keyboard · 1–3 select, arrows move, Enter builds, M toggles sound. Hover for an output preview. Estimates are for play. See Model & sources for assumptions.</p><button id="read" class="gold">Got it</button><button id="model">Model & sources</button>');
