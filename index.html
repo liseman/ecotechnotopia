@@ -251,6 +251,16 @@ dialog.raiding{background:#080e1b;color:#ffeecb;border:1px solid #64879c;padding
  .mission .face{width:70px}
 }
 
+
+.analytics{width:100%;font-size:13px;text-align:right;border-collapse:collapse}
+.analytics td,.analytics th{padding:7px 5px;border-bottom:1px solid #19324025}
+.analytics th:first-child{text-align:left}
+#seize{max-width:190px}
+#seize.fresh{animation:dispatch .5s ease-out}
+@keyframes dispatch{0%{opacity:.2;transform:translateY(-15px)}70%{transform:scale(1.07)}100%{opacity:1}}
+#raidBottom .spend button{padding:9px;min-width:auto;font-size:14px}
+#raidBottom .spend{gap:4px}
+@media(max-width:805px){#seize{max-width:42%}#raidBottom .spend button{font-size:12px}#seize small{font-size:8px}#raidBottom b{font-size:13px}.analytics{font-size:11px}}
 </style>
 </head>
 <body>
@@ -264,7 +274,7 @@ dialog.raiding{background:#080e1b;color:#ffeecb;border:1px solid #64879c;padding
 <section id="game">
 <div id="bay">
 <canvas id="map" aria-label="Your planet. Use arrow keys to choose a tile, Enter to build, and 1 to 3 to select projects." tabindex="0"></canvas>
-<div class="tabs"><div class="stamp"><b class="year" id="year"></b><span class="eyebrow" id="turn"></span></div><button id="seize"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="4"/><path d="M14 0v8m0 12v8M0 14h8m12 0h8"/></svg><span><span id="raidName">Raid the cartel</span><small id="raidGoal">Play for funds</small></span></button></div>
+<div class="tabs"><div class="stamp"><b class="year" id="year"></b><span class="eyebrow" id="turn"></span></div><button id="seize"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2"><circle cx="14" cy="14" r="10"/><circle cx="14" cy="14" r="4"/><path d="M14 0v8m0 12v8M0 14h8m12 0h8"/></svg><span><span id="raidName">Play mission</span><small id="raidGoal">Play for funds</small></span></button></div>
 <button id="undo"><span data-ic="undo"></span>Undo</button>
 <button id="popularity"><span class="eyebrow">Support</span><b id="support"></b><small>60% to overrule</small></button>
 <button id="forecast"><span class="eyebrow">2050 if idle</span><b id="future"></b><small>See forecast ↗</small></button>
@@ -287,7 +297,7 @@ dialog.raiding{background:#080e1b;color:#ffeecb;border:1px solid #64879c;padding
 <div class="outcomes" id="stats"></div>
 <div class="toolset"><button id="impact">Impact <span data-ic="chart"></span></button><button id="bau">Business as usual</button><button id="action" class="clear">Take action ↗</button></div>
 </section>
-<footer><span>Global scenario estimates vs business as usual · <span id="worldname"></span></span><div class="toolset"><button id="math">Model &amp; sources</button><button id="settings">Audio</button><button id="reset">New game ↻</button></div></footer>
+<footer><span>Global scenario estimates vs business as usual · <span id="worldname"></span></span><div class="toolset"><button id="math">Model &amp; sources</button><button id="analytics">Mission analytics</button><button id="settings">Audio</button><button id="reset">New game ↻</button></div></footer>
 </div>
 <dialog id="modal" aria-labelledby="dialogTitle"><div id="dialogTop"><h2 id="dialogTitle"></h2><button aria-label="Close" id="dismiss">×</button></div><div id="content"></div></dialog>
 <script>
@@ -522,10 +532,17 @@ function tally(s,path=forecast(s)){
  return {points,held,won,links,lives,species,cost,raidPoints}
 }
 function replay(code){
- if(typeof code!=='string'||!/^[0-9a-z]{2,94}$/.test(code))return null;
- const modern=code[2]==='x';
- let s=opening(parseInt(code.slice(0,2),36),modern);
- for(let i=modern?3:2;i<code.length;){
+ if(typeof code!=='string'||!/^[0-9a-z]{2,698}$/.test(code))return null;
+ const latest=code[2]==='v',modern=latest||code[2]==='x';
+ const world=parseInt(code.slice(0,2),36);
+ let s=latest?campaignStart(world,code.slice(3,8)):opening(world,modern);
+ if(!s)return null;
+ for(let i=latest?8:modern?3:2;i<code.length;){
+  if(latest&&code[i]==='m'){
+   const len=parseInt(code.slice(i+1,i+3),36);
+   s=completeMission(s,code.slice(i+3,i+3+len),+code[i+3+len]);if(!s)return null;
+   i+=4+len;continue
+  }
   if(modern&&code[i]==='h'){
    if(!/^[0-9a-z]{12}[01]$/.test(code.slice(i+1,i+14)))return null;
    s=raidResult(s,code.slice(i+1,i+13),+code[i+13]);if(!s)return null;
@@ -542,9 +559,8 @@ function replay(code){
 function rankings(issues){
  const best=new Map();
  for(const x of issues){
-  if(x.pull_request||x.state!=='open'||x.user?.type!=='User'||!/^[a-z0-9-]{1,39}$/i.test(x.user.login||''))continue;
-  const match=/^Ecotechnotopia v5 ([0-9a-z]{2}x[0-9a-z]{35,91})$/.exec(x.title);if(!match)continue;
-  const s=replay(match[1]);if(!s?.end)continue;
+  const rec=readRecord(x);if(!rec)continue;
+  const {s}=rec;
   const name=x.user.login,id=x.number,e={...tally(s),name,id,code:s.code},prev=best.get(name.toLowerCase());
   if(!prev||prev.points<e.points||prev.points===e.points&&prev.id>id)best.set(name.toLowerCase(),e)
  }
@@ -624,8 +640,8 @@ function physics(r,blast=false,fx=null){
 }
 const pair36=n=>digit(n).padStart(2,'0');
 function raidResult(s,inputs,payout){
- if(!s.modern||s.end||s.pending||s.raids.some(e=>e.level===Math.floor(s.t/4))||!/^[0-9a-z]{12}$/.test(inputs)||![0,1].includes(payout))return null;
- const level=Math.floor(s.t/4),r=raidStart(s.seed,level);
+ if(!s.modern||s.end||s.pending||(s.line&&s.line[slotAt(s)]!=='0')||s.raids.some(e=>e.level===slotAt(s))||!/^[0-9a-z]{12}$/.test(inputs)||![0,1].includes(payout))return null;
+ const level=slotAt(s),r=raidStart(s.seed,level);
  for(let j=0;j<12;j+=4){
   const a=parseInt(inputs.slice(j,j+2),36),pop=parseInt(inputs.slice(j+2,j+4),36);
   if(!launch(r,a)||pop>390)return null;
@@ -634,8 +650,720 @@ function raidResult(s,inputs,payout){
  }
  const loot=Math.min(6,Math.floor(r.bank/6)),support=payout?loot*4:0;
  const n={...s,funds:s.funds+(payout?0:loot),mandate:Math.min(100,s.mandate+support),code:s.code+'h'+inputs+payout,
- raids:[...s.raids,{level,bank:r.bank,best:r.best,points:r.bonus,loot,payout}]};
+ raids:[...s.raids,{level,bank:r.bank,best:r.best,points:s.line?Math.min(1000,r.bonus):r.bonus,loot,payout}]};
  return n
+}
+
+// The two field operations share drawing primitives but have independent move rules.
+const microA=(()=>{
+ const W=900,H=520,TAU=Math.PI*2,{cos,sin,max,min,floor,hypot}=Math;
+ const ink='#090f22',ice='#edfbff',gold='#ffe37b',red='#fe4c50',mint='#46ffd7',cyan='#39dfff';
+ const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i));
+ function art(c){
+  function box(color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  function rect(color,x,y,w,h,r=12){
+   c.beginPath();c.moveTo(x+r,y);
+   for(const [a,b,d,e] of [[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y],[x,y,x+w,y]])c.arcTo(a,b,d,e,r);
+   c.closePath();c.fillStyle=color;c.fill()
+  }
+  function dot(color,x,y,r){c.beginPath();c.arc(x,y,max(0,r),0,TAU);c.fillStyle=color;c.fill()}
+  function ring(color,x,y,r,width,start=0,end=TAU){
+   c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.arc(x,y,max(0,r),start,end);c.stroke()
+  }
+  function line(color,width,x,y,u,v){
+   c.lineWidth=width;c.strokeStyle=color;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+  }
+  function label(s,x,y,size,color=ice,align='center'){
+   c.fillStyle=color;c.font='900 '+size+'px system-ui,sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)
+  }
+  function glow(x,y,r,hex){
+   let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,hex);g.addColorStop(1,hex.slice(0,7)+'00');
+   dot(g,x,y,r)
+  }
+  function flash(x,y,age,col,strength){
+   if(age<0||age>.53)return;
+   const u=age/.53,p=1-(1-u)**3;
+   c.save();c.globalAlpha*=1-u;
+   glow(x,y,80*strength,col+'bb');ring(col,x,y,7+67*p*strength,6*(1-u));
+   for(let k=0;k<15;k++){
+    const a=2.4*k+wobble(x+y),d=(34+k*3)*p*strength;
+    line(k%3===0?ice:col,1+(k%4),x+cos(a)*d*.63,y+sin(a)*d*.63,x+cos(a)*d,y+sin(a)*d)
+   }
+   dot(ice,x,y,(1-p)*28*strength);
+   c.restore()
+  }
+  const wobble=n=>Math.abs(sin(n*3.74));
+  function backdrop(warm){
+   c.lineCap='round';c.lineJoin='round';
+   const bg=c.createLinearGradient(0,0,0,H);
+   bg.addColorStop(0,warm?'#371730':'#171f4a');bg.addColorStop(.55,warm?'#1a1228':'#0c2544');bg.addColorStop(1,ink);
+   box(bg,0,0,W,H);
+   for(let j=0;j<50;j++){
+    const x=j*19,y=H-38-Math.round(wobble(j+15)**3*255);
+    box('#050c21af',x,y,18,H-y);
+    for(let h=y+5;h<H;h+=9){
+     if(wobble(h+j)<.38)box(warm?'#ff8c4226':'#79bef42a',x+3,h,5,3);
+     if(wobble(h-j+15)<.57)box(warm?'#ff8c4226':'#79bef42a',x+10,h,5,3)
+    }
+   }
+   for(let j=0;j<H;j+=28)box('#98caff0d',0,j,W,1);
+   for(let j=0;j<W;j+=28)box('#98caff0d',j,0,1,H)
+  }
+  return {dot,ring,line,label,glow,rect,box,flash,backdrop}
+ }
+ // A triggered depot sends a single pulse down every live edge, in parallel waves.
+ const bombXY=i=>[95+i%6*142,106+floor(i/6)*117];
+ function bombInit(seed){
+  const power=list(24,i=>{let x=roll(seed,i+395);return x<.19?1:x<.77?2:3});
+  const edges=[];
+  for(let i=0;i<24;i++){
+   if(i%6<5&&roll(seed,i+80)<.92)edges.push([i,i+1]);
+   if(i<18&&roll(seed,i+134)<.9)edges.push([i,i+6])
+  }
+  return {power,edges,left:4,score:0,done:false,wave:[],before:[],last:0}
+ }
+ function bombAct(s,x,y){
+  if(s.done)return false;
+  const i=s.power.findIndex((v,i)=>{const [u,w]=bombXY(i);return v&&hypot(u-x,w-y)<=58});
+  if(i<0)return false;
+  s.before=s.power.slice();s.wave=[];s.power[i]=0;s.left--;
+  let frontier=[i],step=0;
+  while(frontier.length){
+   const more=[];
+   for(const a of frontier){
+    s.wave[a]=step;
+    for(const [p,q] of s.edges){
+     const b=p===a?q:q===a?p:-1;
+     if(s.power[b]>0&&!--s.power[b])more.push(b)
+    }
+   }
+   frontier=more;step++
+  }
+  const n=s.power.filter(v=>!v).length;
+  s.last=s.wave.filter(Number.isFinite).length;
+  s.score=Math.round(1000*n/24);s.done=!s.left||n===24;
+  return true
+ }
+ function bombDraw(c,s,t,age){
+  c.save();
+  const {dot,ring,line,label,glow,rect,box,flash,backdrop}=art(c);
+  backdrop(true);
+  const shake=max(0,1-age/.29)*min(6,2+s.last*.58);
+  c.translate(shake*sin(t*180),shake*cos(t*130));
+  for(const [a,b] of s.edges){
+   const [x,y]=bombXY(a),[u,v]=bombXY(b),live=s.power[a]&&s.power[b];
+   line('#090e22',20,x,y,u,v);line(live?'#b14855':'#344054',14,x,y,u,v);
+   line(live?'#ff9964':'#627187',9,x,y-2,u,v-2);
+   line(live?'#ff3830':'#29304a',5,x,y,u,v);
+   for(let k of [.35,.65]){
+    const f=x+(u-x)*k,g=y+(v-y)*k;
+    rect(live?'#793444':'#32344f',f-(x===u?10:4),g-(x===u?4:10),x===u?20:8,x===u?8:20,2);
+    line(live?'#fab094':'#74829d',2,f-(x===u?6:0),g-(x===u?0:6),f+(x===u?6:0),g+(x===u?0:6))
+   }
+   if(live){
+    const k=(t*.42+a*.31)%1;dot(gold,x+(u-x)*k,y+(v-y)*k,2.9)
+   }
+   for(const [p,q] of [[a,b],[b,a]]){
+    const k=(age-s.wave[p]*.073)/.09;
+    if(k>=0&&k<=1&&s.before[q]>0){
+     const f=p===a?k:1-k;glow(x+(u-x)*f,y+(v-y)*f,21,'#ffcc11');dot(ice,x+(u-x)*f,y+(v-y)*f,6)
+    }
+   }
+  }
+  for(let i=0;i<24;i++){
+   const [x,y]=bombXY(i),a=age-s.wave[i]*.073;
+   const v=a<0?s.before[i]:s.power[i];
+   if(!v){
+    dot('#10182a',x,y,31);ring('#424961',x,y,30,3);
+    for(let j of [1,-1])line('#607289',6,x-10,y-10*j,x+10,y+10*j)
+   }else{
+    const color=[null,'#ff4749','#ff9639','#ab87fa'][v];
+    glow(x,y,56,color+'64');
+    dot('#080d20',x,y+3,44);ring(color,x,y,41,3.3);
+    dot('#362039',x,y,37);dot('#141326',x,y+3,33);
+    ring('#ffffff4a',x,y,32,2.4,3.67,4.85);
+    for(let j=0;j<v;j++){
+     const ang=(j-(v-1)/2)*.54;
+     ring(color,x,y,31,6,Math.PI/2+ang-.15,Math.PI/2+ang+.15)
+    }
+    label(v,x,y-2,38,v===1?'#fff6df':color);
+    if(v===1){
+     line('#fa9867',4,x+25,y-28,x+32,y-39);
+     const z=4+2*sin(t*10+i);
+     glow(x+32,y-39,16,'#ff6431bb');dot('#ffea78',x+32,y-39,z);dot('#ffffff',x+32,y-39,2)
+    }
+   }
+  }
+  for(let i=0;i<24;i++)if(Number.isFinite(s.wave[i]))flash(...bombXY(i),age-s.wave[i]*.073,'#ff9c34',1.17);
+  c.restore();c.save();
+  box('#090d21ee',0,0,W,47);
+  label('CHARGES  '+s.left+'/4',22,23,22,gold,'left');
+  label(s.last?s.last+'× CASCADE':'DIGIT = HITS TO CHAIN',450,23,20,s.last>1?gold:ice);
+  label(s.power.filter(v=>!v).length+' / 24 OFFLINE',878,23,21,'#ff9e94','right');
+  c.restore()
+ }
+ // Black Start uses NESW bit masks. A solved board has three parallel feeder
+ // lines plus randomized loops. Scrambling one turn back always keeps a solution.
+ const wireXY=i=>[154+i%5*148,132+floor(i/5)*144];
+ const off=[-5,1,5,-1],dx=[0,1,0,-1],dy=[-1,0,1,0];
+ function flood(m){
+  const lit=Array(15).fill(-1);
+  let q=[];
+  if(m[5]&8){q=[5];lit[5]=0}
+  for(let p=0;p<q.length;p++){
+   const i=q[p];
+   for(let d=0;d<4;d++)if(m[i]&(1<<d)){
+    const j=i+off[d];
+    if(j<0||j>=15||absCol(i,j)>1||lit[j]!==-1||!(m[j]&(1<<((d+2)%4))))continue;
+    lit[j]=lit[i]+1;q.push(j)
+   }
+  }
+  return {lit,loads:[4,9,14].map(i=>lit[i]>=0&&!!(m[i]&2))}
+ }
+ const absCol=(i,j)=>Math.abs(i%5-j%5);
+ function wireInit(seed){
+  const m=list(15,i=>i===0||i===10?2:10);
+  // A branch climbs to the upper and lower blocks. Some outer rows double back.
+  for(let k=0;k<2;k++){
+   const r=floor(roll(seed,k+506)*3),p=(k===0?0:10)+r;
+   m[p]|=k?1:4;m[5+r]|=k?4:1;
+   if(r>0){m[p-1]&=~2;m[p]&=~8}
+   if(r===2){m[0+k*10]|=k?1:4;m[5]|=k?4:1}
+   if(r===1){m[0+k*10]|=2;m[p]|=8}
+  }
+  const pool=list(15,i=>i).filter(i=>m[i]&&m[i]!==15);
+  for(let n=0;n<6;n++){
+   const i=pool.splice(floor(roll(seed,n+530)*pool.length),1)[0];
+   m[i]=(m[i]>>1)|((m[i]&1)<<3)
+  }
+  return {m,...flood(m),score:0,left:9,done:false,last:-1,was:[]}
+ }
+ function wireAct(s,x,y){
+  if(s.done)return false;
+  const i=s.m.findIndex((v,i)=>{const [u,w]=wireXY(i);return v!==15&&Math.abs(u-x)<=70&&Math.abs(w-y)<=69});
+  if(i<0)return false;
+  s.m[i]=((s.m[i]<<1)&15)|(s.m[i]>>3);s.last=i;s.left--;s.was=s.lit;
+  Object.assign(s,flood(s.m));
+  const n=s.loads.filter(Boolean).length,k=s.lit.filter(d=>d>=0).length;
+  // A partly restored set of lines still earns credit while dark.
+  let joins=0;
+  s.m.forEach((m,j)=>{
+   if(j%5!==4&&(m&2)&&(s.m[j+1]&8))joins++;
+   if(j<10&&(m&4)&&(s.m[j+5]&1))joins++
+  });
+  s.score=n===3?1000:n*200+k*18+joins*13;
+  s.done=n===3||!s.left;
+  return true
+ }
+ function wireDraw(c,s,t,age){
+  c.save();
+  const {dot,ring,line,label,glow,rect,box,flash,backdrop}=art(c);
+  backdrop(false);
+  const count=s.loads.filter(Boolean).length;
+  box('#080e23ee',0,0,W,47);
+  label('TURNS  '+s.left+'/9',22,23,22,gold,'left');
+  label('TAP TO ROTATE  ↻',450,23,21,ice);
+  label(count+' / 3 BLOCKS LIT',878,23,21,mint,'right');
+  for(let j=0;j<3;j++){
+   const y=132+j*144,on=s.loads[j],col=on?gold:'#7690bb';
+   if(on)glow(850,y,94,'#ffdc676f');
+   line(col,11,811,y,843,y);
+   for(let k=0;k<3;k++){
+    const x=823+k*20,h=59+floor(20*cos(k*4+j*3)),r=y+33-h;
+    box(on?'#77544b':'#303755',x,r,19,h);
+    box(on?'#fff7c1':'#6b7e9e',x,r,19,3);
+    for(let n=r+9;n<y+27;n+=10)for(let f=0;f<2;f++)box(on?(n%3?gold:ice):'#151831',x+3+f*8,n,5,6)
+   }
+   label(on?'ON':'OFF',853,y+50,18,on?gold:'#9daed4')
+  }
+  line(mint,13,35,276,84,276);glow(39,276,58,'#21f9d079');dot(ink,39,276,30);ring(mint,39,276,31,3);
+  c.fillStyle=gold;c.beginPath();c.moveTo(44,251);for(let p of [[22,280],[38,280],[33,300],[56,271],[41,271]])c.lineTo(...p);c.fill();
+  label('IN',39,327,20,mint);
+  for(let i=0;i<15;i++){
+   const [x,y]=wireXY(i),on=s.lit[i]>=0,col=on?mint:'#8ca8da',rot=i===s.last&&age<.21?-Math.PI/2*(1-age/.21)**3:0;
+   rect('#05091c',x-70,y-67,140,139,16);
+   rect(on?'#208380':'#414e76',x-69,y-69,138,138,16);
+   rect(on?'#0b3648':'#151d39',x-66,y-66,132,132,14);
+   for(let u of [-53,53])for(let v of [-53,53])dot(on?'#5ec8bb':'#485879',x+u,y+v,2.75);
+   c.save();c.translate(x,y);c.rotate(rot);
+   for(let d=0;d<4;d++)if(s.m[i]&(1<<d)){
+    const x=dx[d]*74,y=dy[d]*72;
+    line('#080d23',26,0,0,x,y);
+    line(on?'#13aaba':'#526b9b',19,0,0,x,y);
+    line(col,9,0,0,x,y);
+    if(on){
+     let f=(t*1.15+i*.31)%1;
+     dot(ice,x*f,y*f,4.5)
+    }
+   }
+   c.restore();dot(ink,x,y,20);ring(col,x,y,18,4);dot(col,x,y,8);
+   if(i===s.last)ring(gold,x,y,35,3.2,rot+.2,rot+4.3)
+  }
+  for(let i=0;i<15;i++){
+   if(s.was[i]===-1&&s.lit[i]>=0)flash(...wireXY(i),age-s.lit[i]*.045,mint,.72)
+  }
+  c.restore()
+ }
+ return [
+  {name:'Fault Line',brief:'Shut down 24 oil depots with four blasts. Make them cascade.',help:'Tap any orb to pop it. Each pipe sends one hit. The number is how many hits trigger the next blast.',init:bombInit,act:bombAct,draw:bombDraw},
+  {name:'Black Start',brief:'Light all three blocks before the emergency battery dies.',help:'Tap a tile to turn it clockwise. Connect the bolt on the left to all three blocks on the right.',init:wireInit,act:wireAct,draw:wireDraw}
+ ]
+})();
+
+// Two click-driven operations. Only the seed and accepted moves change outcomes.
+const microB=(()=>{
+ const ink='#0b151e',deep='#132734',mint='#5ff5c8',gold='#ffbd51',red='#ff6656',cream='#fff0ca',muted='#9db7c3';
+ function box(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+ function label(c,text,x,y,size,col,align='left',width=900,weight=800){
+  c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';
+  c.font=weight+' '+size+'px system-ui, sans-serif';c.fillText(text,x,y,width)
+ }
+ function stroke(c,x,y,u,v,col,w=2){
+  c.lineWidth=w;c.strokeStyle=col;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke()
+ }
+ const tape=[
+  ['Refineries shut for repairs',42,150],
+  ['Tanker strike shuts the strait',16,240],
+  ['A minister leaks the bailout',29,195],
+  ['OPEC agrees to cut production',20,225],
+  ['Supply report delayed again',50,145],
+  ['A city bans new gas cars',59,130],
+  ['China dumps crude reserves',83,105],
+  ['A producer breaks the cartel',78,110],
+  ['Oil demand hits a new low',85,100],
+  ['A pipeline deal falls apart',40,160],
+  ['Traders find a hidden surplus',72,115],
+  ['Fusion plant opens in Delhi',91,90]
+ ];
+ const market={
+  name:'Margin Call',brief:'Short the oil cartel. Bank profits before a short squeeze wipes you out.',
+  help:'Pick a trade each day. A fall pays. Cover locks in exposed profit and skips the day.',
+  init(seed){
+   const deck=[];
+   for(let i=0;i<6;i++){
+    const pool=(i===0?[5,6,7,8,10]:i===2?[1,2,3,9]:tape.map((_,k)=>k)).filter(n=>!deck.includes(n));
+    deck.push(pool[Math.floor(roll(seed,7100+i)*pool.length)])
+   }
+   return {score:0,done:false,seed,deck,i:0,bank:0,open:0,prices:Array.from({length:14},(_,j)=>Math.round(90+roll(seed,7320+j)*10+Math.sin(j*.72)*6)),last:null}
+  },
+  act(s,x,y){
+   if(s.done||x<18||x>=882||y<396||y>506)return false;
+   const action=Math.floor((x-18)/288),[,odds,pay]=tape[s.deck[s.i]];
+   const down=roll(s.seed,7500+s.i)<odds/100,prev=s.prices.at(-1),swing=Math.round(6+roll(s.seed,7600+s.i)*14);
+   s.prices.push(Math.max(8,prev+(down?-swing:swing)));
+   const before=s.open;
+   if(action===2){s.bank+=s.open;s.open=0}
+   else if(down)s.open+=pay*(action+1);
+   else s.open=action===1?0:Math.max(0,s.open-90);
+   s.last={down,action,change:s.open-before};
+   s.i++;s.done=s.i===6;
+   s.score=Math.min(1000,s.bank+s.open);
+   if(s.done){s.bank+=s.open;s.open=0}
+   return true
+  },
+  draw(c,s,time,age){
+   c.save();box(c,0,0,900,520,ink);
+   const [tip,odds,pay]=tape[s.deck[Math.min(5,s.i)]],color=odds>=60?mint:odds<45?red:gold;
+   const last=s.last,a=Math.min(1,age*4),pulse=.5+.5*Math.sin(time*5);
+   box(c,16,14,868,50,deep);
+   box(c,32,32,13,13,'rgba(255,96,64,'+(.55+.45*pulse)+')');
+   label(c,'CRUDE   /   DAY '+Math.min(s.i+1,6)+' OF 6',58,39,23,cream);
+   label(c,'BANKED  '+Math.min(1000,s.bank),605,39,24,mint,'right');
+   label(c,'AT RISK  '+s.open,863,39,24,gold,'right');
+   const p=s.prices,lo=Math.min(...p)-4,hi=Math.max(...p)+4;
+   const py=v=>246-147*(v-lo)/(hi-lo);
+   for(let i=0;i<5;i++)stroke(c,20,84+42*i,570,84+42*i,'#243c48',1);
+   for(let i=0;i<=10;i++)stroke(c,24+54*i,79,24+54*i,252,'#243c48',1);
+   for(let j=1;j<14;j++){
+    const i=p.length-14+j,x=40+(j-1)*41+(1-a)*41;
+    const y=py(p[i-1]),next=py(p[i]),v=j===13?y+(next-y)*a:next,col=p[i]<p[i-1]?mint:red;
+    stroke(c,x,Math.min(y,v)-7,x,Math.max(y,v)+7,col,2.2);
+    box(c,x-11,Math.min(y,v)-1,22,Math.abs(y-v)+2,col)
+   }
+   const price=p.at(-2)*(1-a)+p.at(-1)*a;
+   stroke(c,22,py(price),575,py(price),last?.down?'#5ff5c890':'#ffbd5180',1);
+   box(c,590,79,294,173,deep);
+   label(c,'ODDS OIL FALLS',737,110,22,muted,'center');
+   label(c,s.done?'CLOSED':odds+'%',737,164,54,s.done?cream:color,'center',255,950);
+   label(c,'CRUDE   $'+Math.round(price),737,221,24,cream,'center');
+   if(last){
+    const clean=last.action===2,msg=clean?(last.change?'BANKED '+(-last.change):'PASSED'):last.down?'SHORT PAID +'+last.change:last.action===1?'WIPED OUT −'+(-last.change):'LOSS −'+(-last.change);
+    const m=clean?gold:last.down?mint:red;
+    box(c,21,79,233,43,ink);label(c,msg,32,101,24,m,'left',216);
+    if(a<1){c.globalAlpha=(1-a)*.35;box(c,19,78,552,175,m);c.globalAlpha=1}
+   }
+   box(c,18,269,864,113,'#172d38');box(c,18,269,7,113,s.done?gold:color);
+   label(c,s.done?'MARKET CLOSED':'INSIDE WIRE   /   NEXT MOVE',42,295,20,s.done?gold:color);
+   label(c,s.done?'Proceeds seized. The inquiry will be brief.':tip,42,344,37,cream,'left',818,900);
+   const choices=[['Short','+'+pay+'  /  lose 90',mint],['Double down','+'+(2*pay)+'  /  risk all',gold],[s.open?'Cover':'Pass',s.open?'Secure '+s.open:'Skip trade',cream]];
+   choices.forEach(([name,sub,col],j)=>{
+    const x=18+j*288;
+    box(c,x+2,400,279,106,s.done?muted:col);
+    label(c,name,x+142,434,32,ink,'center',257,950);
+    label(c,sub,x+142,479,24,ink,'center',257,700)
+   });
+   c.restore()
+  }
+ };
+ // Each archive has four receipts, exactly one in each row and column.
+ const permutations=[];
+ function arrange(cols){
+  if(cols.length===4){permutations.push(cols.map((x,y)=>y*4+x));return}
+  for(let x=0;x<4;x++)if(!cols.includes(x))arrange([...cols,x])
+ }
+ arrange([]);
+ const same=(a,b)=>a%4===b%4||(a>>2)===(b>>2);
+ const near=(i,files)=>files.filter(f=>Math.max(Math.abs((i>>2)-(f>>2)),Math.abs(i%4-f%4))===1).length;
+ function available(s,i){
+  return !s.revealed.includes(i)&&!s.hits.some(h=>same(h,i))
+ }
+ const archive={
+  name:'The Leak',brief:'Expose four oil bribes before the records vanish. Six searches.',
+  help:'Tap files. One bribe per row and column. Numbers count adjacent bribes, diagonals included.',
+  init(seed){
+   const files=permutations[Math.floor(roll(seed,8400)*24)];
+   let possible=permutations,clues=[];
+   // Pick high-information hints until exactly one solution is possible.
+   for(let n=0;n<5&&possible.length>1;n++){
+    let best=Infinity,at=0,keep;
+    for(let i=0;i<16;i++){
+     if(files.includes(i)||clues.includes(i))continue;
+     const v=near(i,files),opt=possible.filter(p=>!p.includes(i)&&near(i,p)===v);
+     const cost=opt.length+roll(seed,8500+n*16+i);
+     if(cost<best){best=cost;at=i;keep=opt}
+    }
+    possible=keep;clues.push(at)
+   }
+   return {seed,files,score:0,done:false,hits:[],revealed:clues,left:6,last:-1}
+  },
+  act(s,x,y){
+   if(s.done||x<25||x>=505||y<20||y>=500)return false;
+   const i=Math.floor((x-25)/120)+4*Math.floor((y-20)/120);
+   if(!available(s,i))return false;
+   s.last=i;s.left--;s.revealed.push(i);
+   if(s.files.includes(i))s.hits.push(i);
+   const n=s.hits.length;
+   s.done=!s.left||n===4;
+   s.score=110*n+(n===4?260+150*s.left:0);
+   return true
+  },
+  draw(c,s,time,age){
+   c.save();
+   const blue='#32545c',paper='#d7c29e',reveal=Math.max(0,1-4*age);
+   box(c,0,0,900,520,ink);box(c,17,12,496,496,'#416169');
+   for(let i=0;i<16;i++){
+    const x=29+(i%4)*120,y=24+(i>>2)*120,found=s.hits.includes(i),shown=s.revealed.includes(i),free=available(s,i);
+    const miss=s.done&&!found&&s.files.includes(i);
+    const col=found?mint:miss?red:shown?blue:free?paper:deep;
+    box(c,x,y,112,112,col);
+    if(found||miss){
+     box(c,x+9,y+10,94,92,ink);
+     label(c,'$',x+56,y+46,58,col,'center',86,950);
+     label(c,miss?'BURIED':'BRIBE',x+56,y+84,20,col,'center');
+    }else if(shown){
+     label(c,String(near(i,s.files)),x+56,y+56,65,cream,'center');
+     for(let n=0;n<4;n++){
+      const dx=n%2?101:11,dy=n>1?101:11;
+      box(c,x+dx-2,y+dy-2,4,4,muted)
+     }
+    }else if(free){
+     box(c,x+14,y+15,53,12,'#a73121');
+     box(c,x+14,y+32,81,7,ink);
+     box(c,x+14,y+45,62,7,ink);
+     box(c,x+14,y+58,74,7,ink);
+     label(c,String(i+1).padStart(2,'0'),x+96,y+88,24,ink,'right');
+    }else{
+     stroke(c,x+31,y+31,x+81,y+81,blue,5);stroke(c,x+31,y+81,x+81,y+31,blue,5)
+    }
+    if(i===s.last&&reveal>0){
+     c.globalAlpha=reveal*.67;box(c,x,y,112,112,cream);c.globalAlpha=1
+    }
+   }
+   box(c,532,16,350,488,deep);
+   box(c,551,38,311,49,red);label(c,'STRICTLY PRIVATE',706,63,25,ink,'center',297,950);
+   label(c,s.hits.length+' / 4   BRIBES',555,131,34,cream,'left',307,950);
+   for(let n=0;n<4;n++)box(c,555+77*n,163,67,10,n<s.hits.length?mint:blue);
+   label(c,s.done?(s.hits.length===4?'LEAKED':'SHREDDED'):s.left+(s.left===1?' SEARCH LEFT':' SEARCHES LEFT'),555,214,28,s.left<3?red:gold,'left',312);
+   stroke(c,553,246,862,246,blue,2);
+   const lines=['One per row.','One per column.','Numbers count','all 8 neighbors.'];
+   lines.forEach((t,i)=>label(c,t,555,278+i*35,27,i<2?cream:mint,'left',300));
+   const tape=['JUDGE PAID OFF','VOTE BOUGHT','AUDITOR BOUGHT','CABINET BOUGHT'];
+   const msg=s.last===-1?'TAP A TAN FILE':s.hits.includes(s.last)?tape[s.hits.length-1]:'CLEAN   /   '+near(s.last,s.files)+' NEARBY';
+   const tag=s.hits.includes(s.last)?mint:gold;
+   box(c,551,425,311,56,ink);
+   label(c,msg,705,454,24,tag,'center',299);
+   c.restore()
+  }
+ };
+ return [market,archive]
+})();
+
+
+// Timing missions share a world clock and vector art. Each tap commits to a landing.
+const microC=(()=>{
+ const PI=Math.PI,ice='#dffbff',scarlet='#ff6645',gold='#ffda64',mint='#4fffc8',navy='#071829';
+ function panel(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+ function disc(c,x,y,r,color){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*PI);c.fill()}
+ function line(c,col,width,...p){c.beginPath();c.strokeStyle=col;c.lineWidth=width;for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.stroke()}
+ function text(c,str,x,y,size,col=ice,align='center'){c.fillStyle=col;c.font='900 '+size+'px system-ui';c.textAlign=align;c.fillText(str,x,y)}
+ function bg(c,s,t,sky){
+  const a=c.createLinearGradient(0,0,0,520);a.addColorStop(0,'#03091f');a.addColorStop(.58,sky?'#3b4471':'#133345');a.addColorStop(1,sky?'#db6a4d':'#072434');panel(c,0,0,900,520,a);
+  for(let i=0;i<125;i++)disc(c,roll(s.seed,i)*900,roll(s.seed,i+171)*390,.4+roll(s.seed,370+i)*1.5,ice+'aa');
+  disc(c,722,167,66,sky?'#ffb046':'#b6d3d6');disc(c,700,151,62,sky?'#ffca62':'#172e44');
+  for(let i=0;i<65;i++){
+   let x=i*15,h=roll(s.seed,i+540)*124+24,y=497-h;
+   panel(c,x,y,19,h,'#0e182e');panel(c,x+4,y-7,2,10,navy);
+   for(let j=0;j<7;j++)if(roll(s.seed,i*13+j)>.47&&y+j*13<450)panel(c,x+4,y+8+j*13,4,4,gold+'66')
+  }
+  panel(c,0,460,900,60,navy);
+  panel(c,0,0,900,54,'#071829cc');
+  text(c,'0'+Math.min(5,s.n+1)+'  /  05',24,37,26,gold,'left');
+  text(c,s.msg||'AWAITING RELEASE',450,37,25,s.last?.points>100?mint:ice);
+  text(c,s.streak+' HIT STREAK',878,37,23,mint,'right')
+ }
+ function init(seed){return {seed,score:0,n:0,phase:0,last:null,streak:0,done:false}}
+ function accept(s,t,x,y,error){
+  if(s.done||s.last&&t-s.last.t<39)return false;
+  const points=error<21?200:error<48?150:error<85?80:0;
+  s.streak=points?s.streak+1:0;
+  s.phase-=.18*t/60;s.n++;s.score+=points;s.done=s.n===5;s.last={t,x,y,points};
+  s.msg=points===200?'DEAD CENTER  +200':points?'DELIVERED  +'+points:'MISSED   /   '+Math.round(error)+' PX OFF';return true
+ }
+ function drone(s,t){
+  return 450+355*Math.sin(t*(1.39+s.n*.18)+s.seed*.55+s.phase)
+ }
+ function platform(s,t){return 450+214*Math.sin(t*.94+s.seed*.13)}
+ function target(c,x,y){
+  panel(c,x-85,y,170,14,scarlet);panel(c,x-48,y,96,14,gold);panel(c,x-21,y,42,14,mint);
+  for(const dx of [-85,85]){line(c,ice,2,x+dx,y,x+dx,y-34);disc(c,x+dx,y-35,5,scarlet)}
+ }
+ const drop={name:'Orbital Drop',brief:'Land five reactors on a moving barge. Lead the target.',
+  help:'Tap anywhere to release. Cargo takes 0.6 seconds to fall straight down. Aim for green.',
+  init, act(s,x,y,t){
+   const a=drone(s,t/60),b=platform(s,t/60+.6);
+   return accept(s,t,a,413,Math.abs(a-b))
+  },
+  draw(c,s,t,age){
+   bg(c,s,t,false);
+   const previous=s.last&&age<.65;
+   const b=platform(s,t),x=drone(s,t),last=s.last;
+   if(!s.done){
+    if(!previous)line(c,'#94d9eb77',3,x,129,x,410);
+    panel(c,x-67,92,134,16,ice);panel(c,x-28,86,56,33,'#cc5938');panel(c,x-17,89,34,9,navy);
+    for(let i of [-1,1]){panel(c,x+57*i-11,82,22,29,'#536781');disc(c,x+57*i,114,7,mint)}
+   }
+   panel(c,b-105,425,210,28,'#52677b');panel(c,b-95,442,190,14,'#d65b36');
+   target(c,b,413);
+   for(let i=0;i<15;i++)panel(c,(i*147+t*120)%1000-90,454+i%4*2,70,3,'#62d3ee');
+   if(!s.done||previous){
+    const u=previous?last.x:x,y=previous?132+256*Math.min(1,age/.6)**2:132;
+    panel(c,u-22,y-21,44,42,gold);panel(c,u-16,y-15,32,30,navy);text(c,'⚛',u,y+10,29,mint)
+   }
+   text(c,s.done?'CARGO MANIFEST CLOSED':previous?'IN TRANSIT':'TAP TO DROP  /  0.6 s TO IMPACT',450,500,24,gold)
+  }
+ };
+
+ function balloon(s,i,t){
+  const freq=1.63+.18*s.n;
+  return {x:104+i*173+15*Math.sin(i+t*1.5),y:242+137*Math.sin(t*freq+s.seed*.32+i*1.95+s.phase)}
+ }
+ function band(s,t){return 222+62*Math.sin(s.seed+.78*t)}
+ const strato={name:'Stratosphere',brief:'Catch the cooling window. A bad release wastes a flight.',
+  help:'Tap each balloon as it enters the green band. Its center counts. Gold pays 150. A miss burns a balloon.',
+  init(seed){return {...init(seed),used:[]}},
+  act(s,x,y,t){
+   let i=Math.floor((x-18)/173);
+   if(i<0||i>=5||s.used.includes(i))return false;
+   const a=balloon(s,i,t/60);
+   if(!accept(s,t,a.x,a.y,Math.abs(a.y-band(s,t/60))))return false;
+   s.used.push(i);return true
+  },
+  draw(c,s,t,age){
+   bg(c,s,t,true);
+   const y=band(s,t);
+   for(const [w,col] of [[85,scarlet],[48,gold],[21,mint]]){
+    panel(c,0,y-w,900,w*2,col+'2a');panel(c,0,y-w,900,2,col);panel(c,0,y+w,900,2,col)
+   }
+   for(let i=0;i<5;i++){
+    const x0=18+173*i;
+    if(i>0)panel(c,x0,61,2,385,'#ffffff24');
+    if(s.used.includes(i)){
+     text(c,'×',x0+86,436,38,'#fbebd999');continue
+    }
+    const {x,y}=balloon(s,i,t);
+    line(c,ice,2,x-25,y+21,x,y+58,x+25,y+21);
+    panel(c,x-10,y+50,20,14,navy);panel(c,x-8,y+51,16,4,mint);
+    disc(c,x,y,35,'#152943');disc(c,x,y,31,ice);disc(c,x+2,y-2,24,'#eca45b');disc(c,x-11,y-13,9,'#ffefd7');
+    line(c,navy,4,x-35,y,x+35,y);disc(c,x,y,8,navy);disc(c,x,y,4,ice);
+    text(c,'0'+(i+1),x0+86,437,24,ice)
+   }
+   if(s.last&&age<1.1){
+    c.globalAlpha=1-age/1.1;
+    for(let i=0;i<44;i++){
+     const a=roll(s.seed,i*29)*6.28,b=age*180*roll(s.seed,i*77);
+     disc(c,s.last.x+b*Math.cos(a),s.last.y+b*Math.sin(a)*.45,9-age*7,s.last.points?mint:scarlet)
+    }
+    c.globalAlpha=1
+   }
+   text(c,s.done?'FLIGHTS GROUNDED':age<.65?'RADIO BUSY':'TAP A LANE WHEN ITS BALLOON CROSSES GREEN',450,499,23,gold)
+  }
+ };
+ return [drop,strato]
+})();
+
+// One towboat, a rising flood and a navigation log sampled eight times a second.
+const flood={
+ name:'Storm Surge',brief:'Steer the rescue boat through the flood. Save every orange raft.',
+ help:'Drag left or right, or steer with the arrow keys. Avoid shipping containers. A hit breaks your streak.',
+ init(seed){
+  const items=[];
+  for(let i=0;i<20;i++){
+   const x=125+Math.floor(650*roll(seed,432+i));
+   const other=x<450?x+150+roll(seed,123+i)*135:x-150-roll(seed,123+i)*135;
+   items.push({x,y:-52-i*243,raft:true},{x:other,y:-65-i*243,raft:false});
+   if(i>6)items.push({x:x<450?835:65,y:-151-i*243,raft:false})
+  }
+  return {seed,items,x:450,t:0,v:0,saved:0,combo:0,score:0,done:false,shake:0}
+ },
+ run(s,code){
+  const target=36+code*828/35;
+  for(let k=0;k<4;k++){
+   s.v=s.v*.56+Math.min(17,Math.max(-17,(target-s.x)*.17));
+   s.x=Math.max(35,Math.min(865,s.x+s.v));s.shake=Math.max(0,s.shake-1);
+   for(const a of s.items){
+    a.y+=7.45+s.t*.004;
+    if(a.used||a.y<364||a.y>440||Math.abs(a.x-s.x)>(a.raft?68:52))continue;
+    a.used=1;
+    if(a.raft){s.saved++;s.combo++;s.score=Math.min(1000,s.score+40+5*Math.min(4,s.combo-1))}
+    else{s.shake=13;s.combo=0;s.score=Math.max(0,s.score-55)}
+   }
+   s.t++
+  }
+  s.done=s.t===640
+ },
+ draw(c,s,time){
+  const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+  const ring=(x,y,w,h,col,l=2)=>{c.beginPath();c.ellipse(x,y,w,h,0,0,6.284);c.strokeStyle=col;c.lineWidth=l;c.stroke()};
+  const shape=(col,...p)=>{c.fillStyle=col;c.beginPath();for(let j=0;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);c.fill()};
+  const label=(x,y,t,col)=>{c.font='900 23px system-ui';c.textAlign='center';c.fillStyle=col;c.fillText(t,x,y)};
+  const sea=c.createLinearGradient(0,0,900,0);
+  sea.addColorStop(0,'#071c31');sea.addColorStop(.5,'#11657b');sea.addColorStop(1,'#081e30');box(0,0,900,520,sea);
+  for(let j=0;j<160;j++){
+   let x=(j*197+12*Math.sin(time+j))%900,y=(j*181+s.t*(7+j%3))%572-52;
+   box(x,y,2,7+j%20,'#8fcde633');if(j%7===0)ring(x,y,15,6,'#8fd7e435')
+  }
+  for(const x of [0,870])for(let j=0;j<5;j++){
+   const y=(s.t*8+j*142)%710-160;
+   box(x,y,30,110,'#192432');box(x+3,y+10,23,94,'#364451');box(x+7,y+16,15,30,'#1b3341');box(x+8,y+75,13,9,'#fdbc63')
+  }
+  for(const o of s.items){
+   if(o.y < -65||o.y>590)continue;
+   const {x,y}=o;
+   if(o.used){if(o.raft)label(x,y,'+ RESCUED','#71ffee');else label(x,y,'−55','#ff7952');continue}
+   c.save();c.translate(x,y);c.rotate(.13*Math.sin(x+.9*time));
+   if(o.raft){
+    ring(0,0,45+3*Math.sin(time*5),31,'#ffce72aa');
+    ring(0,2,27,18,'#071a25',18);ring(0,0,27,18,'#ff681e',13);ring(0,-2,27,17,'#ffbf66',3);
+    for(const d of [-12,12]){box(d-3,-23,6,10,'#fff');box(d-3,13,6,10,'#fff')}
+    box(-7,-6,14,14,'#ffee98');ring(0,-3,4,4,'#ab5035',6)
+   }else{
+    box(-44,-26,88,52,'#1a111c');box(-41,-23,82,43,'#952932');
+    for(let d=-37;d<40;d+=9)box(d,-20,4,37,'#e74f37');
+    box(-15,-15,30,30,'#230c17');label(0,9,'×','#ff7958')
+   }
+   c.restore()
+  }
+  const x=s.x,y=404;
+  shape('#c2fbff77',x-16,y,x-72-s.v,y+116,x-s.v,y+81,x+72-s.v,y+116,x+16,y);
+  c.save();c.translate(x,y);c.rotate(s.v*.012);
+  shape('#e5ffdf26',0,-34,-84,-185,84,-185);
+  shape('#10212f',0,-56,26,-16,22,42,-22,42,-26,-16);
+  shape('#e1e2d1',0,-49,22,-15,18,36,-18,36,-22,-15);
+  box(-16,-15,32,31,'#fb6233');box(-13,-11,26,12,'#112837');box(-8,4,16,5,'#fff');
+  box(-12,25,24,22,'#0a222f');ring(0,-21,6,6,'#ffe47a',6);c.restore();
+  if(s.shake)box(0,0,900,520,'rgba(240,42,0,'+s.shake*.018+')');
+  box(0,0,900*(640-s.t)/640,6,'#6bffd4');box(28,15,210,43,'#061221cc');label(133,45,s.saved+' SAVED  ×'+s.combo,'#effffd')
+ }
+};
+
+// Five timed offers without replacement. Persist the draft in challenge URLs.
+const catalogue=[{name:'Orbital Heist'},...microA,...microB,...microC,flood];
+const emptyData=()=>catalogue.map(()=>[0,0,0,0]); // offered, opened, finished, rematched
+function odds(local,shared){
+ return local.map(([o,p,f,r],id)=>{
+  const [a,,b]=shared[id],exposure=o+a;
+  // Beta priors make cold starts neutral. Give voluntary rematches extra weight.
+  const take=(p+b+3)/(exposure+6),finish=(f+b+3)/(exposure+6),repeat=(r+1)/(f+4);
+  return .26+1.7*take*take+finish*.6+1.7*repeat
+ })
+}
+function drawMissions(weights,rng=Math.random){
+ let pool=weights.map((_,i)=>i),line='';
+ for(let j=0;j<5;j++){
+  let x=rng()*pool.reduce((n,id)=>n+weights[id],0),at=0;
+  while(at<pool.length-1&&x>=weights[pool[at]]){x-=weights[pool[at]];at++}
+  line+=pool.splice(at,1)[0]
+ }
+ return line
+}
+function campaignStart(seed,line){
+ if(!/^[0-7]{5}$/.test(line)||new Set(line).size!==5)return null;
+ const s=opening(seed);
+ s.code=seedName(seed)+'v'+line;s.line=line;
+ s.dates=[0,2+Math.floor(roll(seed,2201)*3),5+Math.floor(roll(seed,2202)*3),9+Math.floor(roll(seed,2203)*3),12+Math.floor(roll(seed,2204)*4),16];
+ return s
+}
+function slotAt(s){return s.line?s.dates.filter(t=>t<=s.t).length-1:Math.floor(s.t/4)}
+function missionSeed(s){return s.seed*13+slotAt(s)*139+301}
+function decodeMicro(g,seed,payload){
+ const s=g.init(seed);
+ if(g===flood){
+  if(payload.length!==160)return null;
+  for(const a of payload)g.run(s,parseInt(a,36))
+ }else{
+  if(!payload.length||payload.length%7||payload.length>84)return null;
+  let last=-1;
+  for(let j=0;j<payload.length;j+=7){
+   const x=parseInt(payload.slice(j,j+2),36),y=parseInt(payload.slice(j+2,j+4),36),tick=parseInt(payload.slice(j+4,j+7),36);
+   if(s.done||tick<last||x>=900||y>=520||!g.act(s,x,y,tick))return null;
+   last=tick
+  }
+ }
+ if(!s.done||!Number.isFinite(s.score))return null;
+ return Math.min(1000,Math.max(0,Math.round(s.score)))
+}
+const lootFor=score=>Math.min(6,Math.floor(score/150));
+function completeMission(s,payload,payout){
+ if(!s.line||s.pending||s.end||![0,1].includes(payout)||!/^[a-z0-9]{1,160}$/.test(payload))return null;
+ const level=slotAt(s),id=+s.line[level];
+ if(id===0||s.raids.some(e=>e.level===level))return null;
+ const points=decodeMicro(catalogue[id],missionSeed(s),payload);
+ if(points===null)return null;
+ const loot=lootFor(points),bank=loot*6;
+ return {...s,funds:s.funds+(payout?0:loot),mandate:approval(s.mandate+(payout?loot*4:0)),
+   raids:[...s.raids,{id,level,bank,best:0,points,loot,payout}],code:s.code+'m'+pair36(payload.length)+payload+payout}
+}
+function readRecord(x){
+ if(x.pull_request||x.state!=='open'||x.user?.type!=='User'||!/^[a-z0-9-]{1,39}$/i.test(x.user.login||''))return null;
+ const match=/^Ecotechnotopia v5 ([0-9a-z]{2}x[0-9a-z]{35,91})$/.exec(x.title);
+ const next=/^Ecotechnotopia v6 [0-9]+ pts$/.test(x.title)&&/^Challenge my world: https:\/\/liseman\.github\.io\/ecotechnotopia\/#grid-([0-9a-z]{2}v[0-9a-z]{40,700})\s*$/.exec(x.body||'');
+ if(!match&&!next)return null;
+ const s=replay((match||next)[1]);if(!s?.end)return null;
+ return {s,name:x.user.login,id:x.number,code:s.code}
+}
+function aggregate(issues){
+ const out=emptyData(),perGame=new Set();
+ // The most recent eligible entry gets one vote per public handle and mission.
+ for(const item of [...issues].sort((a,b)=>b.number-a.number)){
+  const record=readRecord(item);if(!record?.s.line)continue;
+  const {s,name}=record;
+  [...s.line].forEach((id,j)=>{
+   const k=name.toLowerCase()+':'+id;if(perGame.has(k))return;
+   perGame.add(k);out[id][0]++;
+   if(s.raids.some(m=>m.level===j)){out[id][1]++;out[id][2]++}
+  })
+ }
+ return out
 }
 
 // End engine
@@ -2068,60 +2796,54 @@ function finale(){
  const t=tally(S),[title,text,id]=ending(t);
  const badges=[S.raids.some(e=>e.best>=12)&&'Vault breaker',S.surges>=4&&'Chain reaction',t.held===21&&'21 green years',!S.cells.includes('coal')&&!S.concession&&'Coal free',t.won===4&&'Clean sweep',t.links>=7&&'Grid genius',t.lives>=1e7&&'10M club',t.species>=1000&&'Ark builder'].filter(Boolean);
  show(title,'<div class="eyebrow">2050 · World '+seedName(S.seed).toUpperCase()+' · '+fmt(t.points)+' points'+(rival?' · '+(t.points>rival.points?'Rival beaten':t.points===rival.points?'Tied':'Rival wins'):'')+'</div><div class="callout">'+face(id)+'<div><p>'+text+'</p>'+cast[id]+'</div></div>'+badges.map(b=>'<span class="medal">'+b+'</span>').join('')+
- '<h3>'+t.held+'/21 years on target · '+t.won+'/4 contracts</h3><p>'+count(t.lives)+(t.lives<0?' extra deaths':' lives saved')+' and '+count(t.species)+(t.species<0?' extra extinctions':' species preserved')+' vs business as usual. '+money(t.cost)+' total cost.'+(S.loan?' Debt deducted 900 points.':'')+'</p><p class="muted">Public support '+S.mandate+'% · '+(S.mandate>=50?'+1,200':'−1,200')+' pts. Raids +'+fmt(t.raidPoints)+' pts. Surges +'+fmt(180*S.surges)+' pts. Modeled 2027–50 totals. Check Impact for each year.</p><button id="post" class="gold">Post score ↗</button><button id="dare">Challenge a friend</button><button id="detail">Impact</button><button id="same">Try again</button><button id="random">New world</button><button id="act">Take action</button>');
- $('post').onclick=leaderboard;$('dare').onclick=share;$('detail').onclick=()=>report();$('same').onclick=()=>fresh(S.seed,rival);$('random').onclick=()=>fresh();$('act').onclick=actions;
+ '<h3>'+t.held+'/21 years on target · '+t.won+'/4 contracts</h3><p>'+count(t.lives)+(t.lives<0?' extra deaths':' lives saved')+' and '+count(t.species)+(t.species<0?' extra extinctions':' species preserved')+' vs business as usual. '+money(t.cost)+' total cost.'+(S.loan?' Debt deducted 900 points.':'')+'</p><p class="muted">Public support '+S.mandate+'% · '+(S.mandate>=50?'+1,200':'−1,200')+' pts. Missions +'+fmt(t.raidPoints)+' pts. Surges +'+fmt(180*S.surges)+' pts. Modeled 2027–50 totals. Check Impact for each year.</p><button id="post" class="gold">Post score ↗</button><button id="dare">Challenge a friend</button><button id="detail">Impact</button><button id="same">Try again</button><button id="random">New world</button><button id="act">Take action</button>');
+ $('post').onclick=leaderboard;$('dare').onclick=share;$('detail').onclick=()=>report();$('same').onclick=()=>fresh(S.seed,rival,S.line);$('random').onclick=()=>fresh();$('act').onclick=actions;
  cue(t.held===21?'win':'lose')
 }
 function rules(){
  show('How to run the world','<div class="callout">'+face('mayor')+'<div><p>“You can shut down a coal plant in a day. Try telling the people on the night shift.”</p>President Cruz</div></div>'+
  '<h3>1. Pick a card. Tap a +.</h3><p>The mint card is selected. Place one project per build. Each project represents a worldwide rollout. Tap a gold + to replace coal or reuse a ruin. You can undo moves, even after a disaster.</p>'+
  '<h3>2. Grow the grid</h3><p>Different clean power types sharing an edge add <b>0.4 TW per link</b>. Solar pays off next to the city. Wind loves the coast. Every 1 TW powers roughly 0.12 kW per person at the start.</p><p>Both original coal plants produce 1 TW each. New coal adds 2 TW and gives you 2 funds, but the pollution kills people. You get 2 more funds after every build. Complete a contract by the next call for 4 extra funds and 600 points. Spend beyond your budget once per run with a bailout for a 900-point penalty. Funds are game tokens, separate from annual costs.</p>'+
- '<h3>Seize the cartel’s money</h3><p>Once per four builds, Raid the cartel opens a three-shot orbital heist. Drag to aim, release to fire, tap again to blast. Hit cyan splitters and red explosives. Six coins earn one fund, capped at six funds. Return the take to voters instead for four support points per fund. Shots earn 10 points per coin plus 4 per prior hit in the shot, up to 40 extra per hit.</p><p>Build two links at once or keep a linked streak going for three or more turns for a surge, worth 180 points and 5 support. Public support unlocks a fourth option at 60% in 2030 and 2040. Finish with at least 50% to win the election for 1,200 points. Lose and subtract 1,200. At each vote, every missed year costs 4 support.</p>'+
+ '<h3>Play the missions</h3><p>Five of eight missions surface at different builds. Click the red button on Earth before its countdown runs out. Retry for a better result or bank your points once. Earn one fund per 150 points, capped at six. Take funds or return each one to voters for four support. Mission analytics in the footer shows how the next lineup gets drawn.</p><p>Orbital Heist uses its own payout. Drag to aim, release to fire, tap again to blast. Hit cyan splitters and red explosives. Six coins earn one fund, capped at six funds. Return the take to voters instead for four support points per fund. Shots earn 10 points per coin plus 4 per prior hit in the shot, up to 40 extra per hit, capped at 1,000 points.</p><p>Build two links at once or keep a linked streak going for three or more turns for a surge, worth 180 points and 5 support. Public support unlocks a fourth option at 60% in 2030 and 2040. Finish with at least 50% to win the election for 1,200 points. Lose and subtract 1,200. At each vote, every missed year costs 4 support.</p>'+
  '<h3>3. Cool it by 2030</h3><p>Deploy stratospheric aerosol injection (SAI) by 2029. Each fleet can offset up to 0.65°C. Automatic controls aim for +1°C. Cooling lags, and one fleet won’t last forever as underlying warming grows. Extra fleets add capacity. Carbon vaults slow warming but consume electricity.</p>'+
  '<h3>4. Hold both targets to 2050</h3><p>Build twice per year through 2030. Both projects count for that year. Each later build operates through the year shown, starting the year after the last build. Check Impact to see the future if you stop now.</p><p>Each year at ≥1.50 kW per person and +1°C ±0.05° earns 500 points starting in 2030. All 21 years earn 4,000 extra. Links earn 90 each. Add a point per 3,500 lives saved and two per species preserved. Subtract 5 per trillion spent. Negative impacts cost points too.</p>'+
  '<p class="muted">Keyboard · 1–3 select, arrows move, Enter builds, M toggles sound. Hover for an output preview. Estimates are for play. See Model & sources for assumptions.</p><button id="read" class="gold">Got it</button><button id="model">Model & sources</button>');
  $('read').onclick=closePanel;$('model').onclick=modelInfo
 }
 function share(){
- const link=site+'#grid-'+(S.end?S.code:seedName(S.seed)),t=tally(S);
+ const link=site+'#grid-'+(S.end?S.code:S.code.slice(0,8)),t=tally(S);
  const text=S.end?'I scored '+fmt(t.points)+' in Ecotechnotopia. '+t.held+'/21 years on target. Beat my planet.':'Can you power the world and cool Earth by 2030? Take over my planet.';
- show('Same world. Your move.','<p>'+text+'</p><p class="muted">Friends get the same map, starting contracts and draws.'+(S.end?' Your score is the target.':' Finish to include your score.')+'</p><input aria-label="Challenge link" readonly id="link" value="'+link+'"><button id="copy" class="gold">Copy link</button>'+(navigator.share?'<button id="native">Send…</button>':'')+'<a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text='+encodeURIComponent(text+' '+link)+'">X ↗</a><a target="_blank" rel="noopener" href="https://bsky.app/intent/compose?text='+encodeURIComponent(text+' '+link)+'">Bluesky ↗</a><a href="mailto:?subject=Beat%20my%20planet&body='+encodeURIComponent(text+' '+link)+'">Email</a>');
+ show('Same world. Your move.','<p>'+text+'</p><p class="muted">Friends get the same map, contracts and mission rotation.'+(S.end?' Your score is the target.':' Finish to include your score.')+'</p><input aria-label="Challenge link" readonly id="link" value="'+link+'"><button id="copy" class="gold">Copy link</button>'+(navigator.share?'<button id="native">Send…</button>':'')+'<a target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text='+encodeURIComponent(text+' '+link)+'">X ↗</a><a target="_blank" rel="noopener" href="https://bsky.app/intent/compose?text='+encodeURIComponent(text+' '+link)+'">Bluesky ↗</a><a href="mailto:?subject=Beat%20my%20planet&body='+encodeURIComponent(text+' '+link)+'">Email</a>');
  $('copy').onclick=async()=>{const b=$('copy');$('link').select();try{await navigator.clipboard.writeText(link);b.textContent='Copied!'}catch{b.textContent='Select and copy the link'}};
  if($('native'))$('native').onclick=()=>navigator.share({title:'Ecotechnotopia',text,url:link}).catch(()=>{})
 }
-const mayorCode='i2x2h1a050d11b0e1607022202i181191a0403';
+const mayorCode='i2v013572h1a050d11b0e1607022202i181191a0403';
 function challenge(code){
  const r=replay(code);if(!r)return;
  show('Challenge accepted?','<p>World '+seedName(r.seed).toUpperCase()+' · Beat '+fmt(tally(r).points)+' points. This starts a new game.</p><button id="start" class="gold">Start challenge</button><button id="back">Back</button>');
- $('start').onclick=()=>fresh(r.seed,tally(r));$('back').onclick=leaderboard
+ $('start').onclick=()=>fresh(r.seed,tally(r),r.line);$('back').onclick=leaderboard
 }
 let requestNo=0;
 async function leaderboard(){
- const request=++requestNo,post=S.end?'<p>Open the prefilled GitHub issue and click <b>Create</b> to publish your replay with your public username. Keep the title intact. Close the issue to withdraw.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent('Ecotechnotopia v5 '+S.code)+'&body='+encodeURIComponent('Challenge my world: '+site+'#grid-'+S.code)+'">Post '+fmt(tally(S).points)+' ↗</a>':'<p>Finish a world to enter with your GitHub account.</p>';
- show('Global ranks','<p>Best score per player · Orbital edition. Pick a player to challenge their world.</p><div id="scores">Checking GitHub…</div>'+post+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="mayor">President Cruz · '+fmt(tally(replay(mayorCode)).points)+' pts</button>');
+ const request=++requestNo,post=S.end?'<p>Open the prefilled GitHub issue and click <b>Create</b> to publish your replay with your public username. Keep the title and replay link intact. Your lineup and claimed missions inform the global rotation. Close the issue to withdraw.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent('Ecotechnotopia v6 '+tally(S).points+' pts')+'&body='+encodeURIComponent('Challenge my world: '+site+'#grid-'+S.code)+'">Post '+fmt(tally(S).points)+' ↗</a>':'<p>Finish a world to enter with your GitHub account.</p>';
+ show('Global ranks','<p>Best score per player · Replays checked against game rules. Pick a player to challenge their world.</p><div id="scores">Checking GitHub…</div>'+post+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="mayor">President Cruz · '+fmt(tally(replay(mayorCode)).points)+' pts</button>');
  $('refresh').onclick=leaderboard;$('mayor').onclick=()=>challenge(mayorCode);
  try{
-  const all=[];
-  for(let page=1;;page++){
-   const res=await fetch('https://api.github.com/repos/liseman/ecotechnotopia/issues?state=open&per_page=100&page='+page,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(12000)});
-   if(!res.ok)throw Error();
-   const batch=await res.json();all.push(...batch);
-   if(request!==requestNo||!$('scores'))return;
-   if(batch.length<100)break
-  }
+  const all=await getScores();if(request!==requestNo||!$('scores'))return;
+  cachePublic(all);
   const list=rankings(all);
-  $('scores').textContent=list.length?'':'No orbital scores yet. Be the first.';
+  $('scores').textContent=list.length?'':'No scores yet. Be the first.';
   list.forEach((e,i)=>{const b=document.createElement('button');b.textContent='#'+(i+1)+'  '+e.name+' · '+fmt(e.points)+' pts · '+e.held+'/21';b.onclick=()=>challenge(e.code);$('scores').append(b)})
  }catch{if($('scores')&&requestNo===request)$('scores').textContent='Couldn’t reach GitHub. Check your connection or try again later.'}
 }
-function fresh(seed=Math.floor(Math.random()*1296),opponent=null){
- closePanel();previousStates=[];rival=opponent;S=opening(seed);paint();
+function fresh(seed=Math.floor(Math.random()*1296),opponent=null,line=null){
+ closePanel();previousStates=[];rival=opponent;observed=new Set();S=campaignStart(seed,line||drawMissions(odds(personal,community)));paint();
  if(location.hash&&!opponent)try{history.replaceState(null,'',location.pathname+location.search)}catch{}
  if(rival)toast('Beat '+fmt(rival.points)+' points!')
 }
 $('reset').onclick=()=>{
  show('Start over?','<p>Retry this world or take a new deal. This ends the current run.</p><button class="gold" id="new">New world</button><button id="retry">Retry this world</button><button id="keep">Keep playing</button>');
- $('retry').onclick=()=>fresh(S.seed,rival);$('new').onclick=()=>fresh();$('keep').onclick=closePanel
+ $('retry').onclick=()=>fresh(S.seed,rival,S.line);$('new').onclick=()=>fresh();$('keep').onclick=closePanel
 };
 $('rules').onclick=rules;$('rank').onclick=leaderboard;$('share').onclick=share;
 $('action').onclick=actions;$('math').onclick=modelInfo;$('impact').onclick=()=>report();$('bau').onclick=()=>report(true);
@@ -2135,7 +2857,7 @@ function boot(){
  const r=h.startsWith('#grid-')?replay(h.slice(6)):null;
  const legacy=/^#run-([a-z0-9]{2})/i.exec(h);
  const start=r?.seed??(legacy?parseInt(legacy[1],36):undefined);
- fresh(start,r?.end?tally(r):null)
+ fresh(start,r?.end?tally(r):null,r?.line)
 }
 
 
@@ -2154,11 +2876,16 @@ const dispatches={
  care:['The city opens cooling centers. Its hottest factory bans water breaks.','The hospital cancels its order for refrigerated trucks. The heat isn’t gone.']
 };
 function politics(t){
- const phase=Math.floor(S.t/4),past=S.raids.find(x=>x.level===phase),target=$('seize');
+ const phase=slotAt(S),past=S.raids.find(x=>x.level===phase),target=$('seize');
  target.disabled=!!past||S.end||S.pending;
  target.hidden=S.end||S.pending;
- $('raidName').textContent=past?'Vault stripped':'Raid the cartel';
- $('raidGoal').textContent=past?'Next in '+(4-S.t%4)+' builds':'Play for funds';
+ if(!target.hidden){
+  const mission=catalogue[+S.line[phase]],until=S.dates[phase+1]-S.t;
+  if(!past)recordEvent(0);
+  $('raidName').textContent=past?'Mission banked':mission.name;
+  $('raidGoal').textContent=past?(phase===4?'All offers closed':'Next in '+until+' builds'):'▶ Play · '+until+' build'+(until===1?'':'s')+' left';
+  if(target.dataset.offer!==mission.name){target.dataset.offer=mission.name;target.classList.remove('fresh');void target.offsetWidth;target.classList.add('fresh')}
+ }
  $('popularity').classList.toggle('low',S.mandate<50);
  $('support').textContent=S.mandate+'%';
  $('future').textContent='+'+path[24].temp.toFixed(2)+'°C';
@@ -2181,22 +2908,22 @@ function politics(t){
 function wrapBrief(open){
  return ()=>{open();$('see').onclick=()=>report()}
 }
-$('forecast').onclick=()=>report();
+$('forecast').onclick=()=>{report();$('imRange').value='2050';$('imRange').oninput()};
 $('popularity').onclick=()=>{
- show('Who holds power?','<div class="callout">'+face('mayor')+'<div><p>“You can buy a majority. Keeping it is the expensive part.”</p>'+cast.mayor+'</div></div><h3>'+S.mandate+'% public support</h3><p>At 60% you can defy creditors in 2030 or seize the cooling fleet in 2040. Each override costs 25 support. Finish with at least 50% to keep office and earn 1,200 points. Lose the vote and you lose 1,200 instead.</p><p>The card shows base support. Retire coal for +5. Make two links at once or link three builds in a row for a surge worth +5 support and 180 points. The contract deadline adds 7 for success or costs 7 for failure.</p><h3>'+S.surges+' surges · '+S.streak+' consecutive linked builds</h3><p>Once per four builds you can raid the cartel. Choose whether to invest the money or pay it back to voters.</p><button id="closeVote" class="gold">Return to Earth</button>');
+ show('Who holds power?','<div class="callout">'+face('mayor')+'<div><p>“You can buy a majority. Keeping it is the expensive part.”</p>'+cast.mayor+'</div></div><h3>'+S.mandate+'% public support</h3><p>At 60% you can defy creditors in 2030 or seize the cooling fleet in 2040. Each override costs 25 support. Finish with at least 50% to keep office and earn 1,200 points. Lose the vote and you lose 1,200 instead.</p><p>The card shows base support. Retire coal for +5. Make two links at once or link three builds in a row for a surge worth +5 support and 180 points. The contract deadline adds 7 for success or costs 7 for failure. Each missed target year costs 4 points of support at the next vote.</p><h3>'+S.surges+' surges · '+S.streak+' consecutive linked builds</h3><p>Five missions appear at different times. Tap the red button to play before it expires. Choose whether to invest the money or pay it back to voters.</p><button id="closeVote" class="gold">Return to Earth</button>');
  $('closeVote').onclick=closePanel
 };
 
 // The fossil cartel keeps its money in low orbit. No separate menu or level select.
 function heist(){
- const start=S,level=Math.floor(S.t/4);
+ const start=S,level=slotAt(S);
  if(S.pending||S.end||S.raids.some(a=>a.level===level))return;
  const r=raidStart(S.seed,level),quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const dlg=$('modal');
  dlg.classList.add('raiding');
  dlg.addEventListener('close',()=>dlg.classList.remove('raiding'),{once:true});
- const name=['The tax haven','Phantom dividends','Crude futures','Exit liquidity'][level];
- show(name,'<div id="raidtop"><span id="shots"></span><span id="loot"></span><span id="chain"></span></div><canvas id="orbit" width="1350" height="780" aria-label="Aim and release to fire. Press again for a shockwave. Left and right aim, Space fires." tabindex="0"></canvas><div id="raidBottom"><div><b id="raidText">Crack the fossil cartel’s offshore vaults.</b><p id="tips">Aim and release. Tap again mid-flight to detonate. Red explodes · Blue splits · Six coins buy one fund.</p></div><button class="gold" id="fire">Fire →</button></div>');
+ const name=['The tax haven','Phantom dividends','Crude futures','Exit liquidity','The final dividend'][level];
+ show('Orbital Heist · '+name,'<div id="raidtop"><span id="shots"></span><span id="loot"></span><span id="chain"></span></div><canvas id="orbit" width="1350" height="780" aria-label="Aim and release to fire. Press again for a shockwave. Left and right aim, Space fires." tabindex="0"></canvas><div id="raidBottom"><div><b id="raidText">Crack the fossil cartel’s offshore vaults.</b><p id="tips">Aim and release. Tap again mid-flight to detonate. Red explodes · Blue splits · Six coins buy one fund.</p></div><button class="gold" id="fire">Fire →</button></div>');
  const canvas=$('orbit'),c=canvas.getContext('2d'),btn=$('fire'),text=$('raidText');
  const active=()=>dlg.open&&canvas.isConnected&&S===start;
  const particles=[],rings=[],labels=[],trails=new Map();
@@ -2234,15 +2961,15 @@ function heist(){
   }
  }
  function cashout(){
-  done=true;
+  done=true;recordEvent(2);
   const loot=Math.min(6,Math.floor(r.bank/6)),support=Math.min(100-start.mandate,loot*4);
-  $('raidBottom').innerHTML='<div><b>'+r.bank+' coins · '+r.bonus+' points · best chain ×'+r.best+'</b><p>'+(loot?'Spend the take on the grid or buy public support.':'Too little for a payout. Your points still count.')+'</p></div><div class="spend"><button id="fund" class="gold">'+(loot?'Grid +'+loot:'Bank points')+'</button>'+(loot?'<button id="refund">Public +'+support+'%</button>':'')+'</div>';
+  $('raidBottom').innerHTML='<div><b>'+r.bank+' coins · '+Math.min(1000,r.bonus)+' points · best chain ×'+r.best+'</b><p>'+(loot?'Spend the take on the grid or buy public support.':'Too little for a payout. Your points still count.')+'</p></div><div class="spend"><button id="repeat">Retry</button><button id="fund" class="gold">'+(loot?'Grid +'+loot:'Bank points')+'</button>'+(loot?'<button id="refund">Public +'+support+'%</button>':'')+'</div>';
   const claim=p=>{
    if(!active())return;
    const n=raidResult(start,code,p);if(!n)return;
-   n.lastAction={raid:'Cartel losses · '+r.bank+' coins. '+(p?'Returned to voters.':'Requisitioned for the grid.'),change:n.mandate-start.mandate};previousStates.push(start);S=n;closePanel();paint();cue('deal');toast((p?'Support +'+support+'%':'Treasury +'+loot)+' · +'+r.bonus+' pts')
+   n.lastAction={raid:'Cartel losses · '+r.bank+' coins. '+(p?'Returned to voters.':'Requisitioned for the grid.'),change:n.mandate-start.mandate};previousStates.push(start);S=n;closePanel();paint();cue('deal');toast((p?'Support +'+support+'%':'Treasury +'+loot)+' · +'+Math.min(1000,r.bonus)+' pts')
   };
-  $('fund').onclick=()=>claim(0);if(loot)$('refund').onclick=()=>claim(1);
+  $('repeat').onclick=rematch; $('fund').onclick=()=>claim(0);if(loot)$('refund').onclick=()=>claim(1);
   cue(loot?'win':'dispatch')
  }
  function aimAt(e){
@@ -2300,7 +3027,7 @@ function heist(){
   c.setTransform(1.5,0,0,1.5,0,0);
   c.save();
   if(shake>0){c.translate(shake*(Math.random()-.5),shake*(Math.random()-.5));shake=Math.max(0,shake-dt*39)}
-  raidBackdrop(c,live,level);
+  raidBackdrop(c,live,level%4);
   for(const p of r.pegs){
    if(!p.hp)continue;
    raidSprite(c,p.kind,p.x,p.y,p.r,live);
@@ -2349,10 +3076,142 @@ function heist(){
  }
  counters();canvas.focus({preventScroll:true});requestAnimationFrame(frame)
 }
-$('seize').onclick=heist;
+
+
+// Local analytics contain counts only. Shared stats are inferred from voluntary public replays.
+let observed=new Set(),publicStatus='No published sample yet';
+function readCounts(key){
+ try{
+  const a=JSON.parse(localStorage.getItem(key));
+  if(Array.isArray(a)&&a.length===catalogue.length&&a.every(r=>Array.isArray(r)&&r.length===4&&r.every((v,i)=>Number.isSafeInteger(v)&&v>=0&&(!i||v<=r[i-1]))))return a
+ }catch{}
+ return emptyData()
+}
+let personal=readCounts('ecoLocal6'),community=readCounts('ecoPublic6');
+function storeCounts(key,data){try{localStorage.setItem(key,JSON.stringify(data))}catch{}}
+function recordEvent(event){
+ if(!S.line||S.end||S.pending)return;
+ const level=slotAt(S),id=+S.line[level],key=level+'-'+event;
+ if(observed.has(key))return;
+ if(event>0)recordEvent(event-1);
+ observed.add(key);personal[id][event]++;storeCounts('ecoLocal6',personal)
+}
+function cachePublic(issues){
+ community=aggregate(issues);
+ storeCounts('ecoPublic6',community);storeCounts('ecoSynced6',Date.now());
+ publicStatus='Public replays refreshed'
+}
+async function getScores(){
+ const all=[];
+ for(let page=1;;page++){
+  const res=await fetch('https://api.github.com/repos/liseman/ecotechnotopia/issues?state=open&per_page=100&page='+page,{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error();
+  const batch=await res.json();all.push(...batch);if(batch.length<100)break
+ }
+ return all
+}
+async function syncSample(){
+ try{
+  if(Date.now()-Number(localStorage.getItem('ecoSynced6'))<3600000){publicStatus='Cached public sample';return}
+ }catch{}
+ if(location.protocol!=='https:')return;
+ try{cachePublic(await getScores())}catch{publicStatus='Offline or rate limited · using saved counts'}
+}
+function rotationPanel(){
+ const w=odds(personal,community),sum=w.reduce((a,b)=>a+b,0);
+ show('Mission analytics','<p>Five different missions per run. Popular games get a larger share of the next draw. The same challenge always keeps its original lineup.</p><div style="overflow-x:auto"><table class="analytics"><thead><tr><th>Mission</th><th>Shown</th><th>Play</th><th>Finish</th><th>Retry</th><th>Public</th><th>First pick</th></tr></thead><tbody>'+catalogue.map((g,id)=>'<tr><th>'+g.name+'</th>'+personal[id].map(n=>'<td>'+n+'</td>').join('')+'<td>'+community[id][2]+'/'+community[id][0]+'</td><td>'+ (100*w[id]/sum).toFixed(1)+'%</td></tr>').join('')+'</tbody></table></div><p class="muted">Shown, play, finish and retry are local counts. Each counts at most once per offer. Public shows rewards claimed vs offers from one latest eligible posted run per GitHub player per mission. '+publicStatus+'.</p><p>Opening, finishing and voluntarily replaying a game increase its weight. Low counts get a neutral starting estimate. A minimum weight keeps every mission in rotation.</p><p class="muted">These local counts stay in this browser. The game reads public scores from GitHub. Publishing a score shares the lineup and gameplay inputs under your GitHub username. Players who post scores may have different tastes from everyone else.</p><button id="resample">Refresh public sample</button><button id="forget">Clear local counts</button>');
+ $('resample').onclick=async()=>{$('resample').disabled=true;try{cachePublic(await getScores())}catch{publicStatus='Couldn’t update the public sample'}if($('resample'))rotationPanel()};
+ $('forget').onclick=()=>{personal=emptyData();observed=new Set();storeCounts('ecoLocal6',personal);rotationPanel()}
+}
+$('analytics').onclick=rotationPanel;
+function startMission(){
+ if(S.pending||S.end||!S.line)return;
+ const level=slotAt(S),id=+S.line[level];
+ if(S.raids.some(m=>m.level===level))return;
+ recordEvent(1);
+ if(!id)heist();else microPlay(id)
+}
+function rematch(){
+ recordEvent(3);
+ $('modal').addEventListener('close',()=>{if(!$('modal').open)startMission()},{once:true});
+ closePanel()
+}
+function microPlay(id){
+ const origin=S,g=catalogue[id],s=g.init(missionSeed(S)),liveBoat=g===flood;
+ const dlg=$('modal');dlg.classList.add('raiding');
+ dlg.addEventListener('close',()=>dlg.classList.remove('raiding'),{once:true});
+ show(g.name,'<div id="raidtop"><span id="shots">Mission '+(slotAt(S)+1)+'/5</span><span id="loot">0 pts</span><span id="chain">0 funds</span></div><canvas id="orbit" width="1350" height="780" aria-label="'+g.name+'" tabindex="0"></canvas><div id="raidBottom"><div><b>'+g.brief+'</b><p>'+g.help+'</p></div>'+(liveBoat?'<button class="gold" id="goBoat">Launch</button>':'')+'</div>');
+ const canvas=$('orbit'),ctx=canvas.getContext('2d'),active=()=>S===origin&&dlg.open&&canvas.isConnected;
+ let payload='',elapsed=0,age=999,stamp=0,settled=false,started=!liveBoat,x=450,y=260,key=false,down=false,notice=0;
+ const aim=e=>{
+  const b=canvas.getBoundingClientRect();
+  x=Math.max(0,Math.min(899,Math.floor((e.clientX-b.left)*900/b.width)));
+  y=Math.max(0,Math.min(519,Math.floor((e.clientY-b.top)*520/b.height)));key=false
+ };
+ function hud(old){
+  $('loot').textContent=s.score+' pts';$('chain').textContent=lootFor(s.score)+' funds';
+  if(s.score>old)cue('loot',x/450-1,Math.ceil(s.score/120));else if(s.score<old)cue('hit')
+ }
+ function point(){
+  if(!active()||s.done)return;
+  if(liveBoat){started=true;$('goBoat').hidden=true;return}
+  const tick=Math.min(46655,Math.floor(60*elapsed)),old=s.score;
+  if(!g.act(s,x,y,tick)){notice=.3;return}
+  payload+=pair36(x)+pair36(y)+digit(tick).padStart(3,'0');
+  age=0;hud(old);cue(id===1?'blast':id===5||id===6?'rail':'deal',x/450-1)
+ }
+ if(liveBoat)$('goBoat').onclick=()=>{point();canvas.focus({preventScroll:true});cue('launch')};
+ canvas.onpointerdown=e=>{
+  if(e.button||s.done)return;
+  canvas.focus({preventScroll:true});canvas.setPointerCapture(e.pointerId);aim(e);down=true;point()
+ };
+ canvas.onpointermove=e=>{if(liveBoat&&(down||e.pointerType!=='touch'))aim(e)};
+ canvas.onpointercancel=canvas.onpointerup=()=>{down=false};
+ canvas.onkeydown=e=>{
+  const arrows={ArrowLeft:[-25,0],ArrowRight:[25,0],ArrowDown:[0,25],ArrowUp:[0,-25]};
+  if(arrows[e.key]){
+   const [a,b]=arrows[e.key];e.preventDefault();key=true;
+   x=Math.max(0,Math.min(899,x+a));y=Math.max(0,Math.min(519,y+b));if(liveBoat)point()
+  }else if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)point()}
+ };
+ function result(){
+  const loot=lootFor(s.score),support=Math.min(100-origin.mandate,loot*4);settled=true;
+  recordEvent(2);cue(loot>2?'win':'dispatch');
+  $('raidBottom').innerHTML='<div><b>'+s.score+' / 1000 points</b><p>'+(loot?'Choose a payout.':'No funds. Keep your points or try again.')+'</p></div><div class="spend"><button id="repeat">Retry</button><button id="fund" class="gold">'+(loot?'Grid +'+loot:'Keep score')+'</button>'+(loot?'<button id="refund">Public +'+support+'%</button>':'')+'</div>';
+  const claim=p=>{
+   if(!active())return;
+   const n=completeMission(origin,payload,p);if(!n){$('raidBottom').textContent='Replay error. Close this mission to retry.';return}
+   n.lastAction={raid:g.name+' · '+s.score+' points. '+(p?'The payout went to households.':'The treasury received '+loot+' funds.'),change:n.mandate-origin.mandate};
+   previousStates.push(origin);S=n;closePanel();paint();cue('deal');toast((p?'Support +'+support+'%':'Treasury +'+loot)+' · +'+s.score+' pts')
+  };
+  $('repeat').onclick=rematch;$('fund').onclick=()=>claim(0);if(loot)$('refund').onclick=()=>claim(1)
+ }
+ function frame(now){
+  if(!active())return;
+  const dt=stamp?Math.min(.08,(now-stamp)/1000):0;stamp=now;
+  if(!document.hidden){
+   if(started)elapsed=Math.min(46655/60,elapsed+dt);
+   if(liveBoat&&started&&payload.length<Math.floor(elapsed*8)&&!s.done){
+    const a=Math.round(x*35/899),old=s.score;payload+=digit(a);g.run(s,a);hud(old);
+    if(s.done)age=0
+   }
+   age+=dt;
+   ctx.setTransform(1.5,0,0,1.5,0,0);ctx.save();
+   g.draw(ctx,s,elapsed,age);ctx.restore();
+   if((key||notice>0)&&!liveBoat&&!s.done){
+    ctx.lineWidth=3;ctx.strokeStyle=notice>0?'#ff6642':'#fff';ctx.beginPath();ctx.arc(x,y,13,0,Math.PI*2);ctx.stroke();notice-=dt
+   }
+   if(s.done&&!settled&&age>.7)result()
+  }
+  requestAnimationFrame(frame)
+ }
+ canvas.focus({preventScroll:true});requestAnimationFrame(frame)
+}
+$('seize').onclick=startMission;
 
 window.addEventListener('hashchange',boot);
 boot();
+syncSample();
 </script>
 </body>
 </html>
