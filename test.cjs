@@ -33,7 +33,7 @@ const half=simulate([9,4,2,0,.5,0]);
 assert.equal(half[4].sai,10);
 assert.equal(simulate([0,0,0,0,0,10])[4].dac,0);
 assert(half[24].lives>0&&half[24].species>0);
-console.log('Night Shift replay, climate, 1296 traffic seeds and ranking checks passed');
+console.log('Ecotechnotopia replay, climate, 1296 challenge seeds and ranking checks passed');
 // Exercise the live sequencer with a virtual Web Audio clock.
 const audioSrc=src.slice(src.indexOf('function sequencer('),src.indexOf('let mixBus,volume'));
 let nodes=0,starts=0,callbacks=[];
@@ -51,6 +51,21 @@ function advance(seconds){const before=starts;for(let i=0;i<seconds*30;i++){ac.c
 const calm=advance(24);chase();const fast=advance(24);assert(fast>calm&&calm>0);
 mixer.score.set(false);assert.equal(advance(1),0);
 mixer.ride(1,0,1,.5,3);
-for(const cue of ['hit','skid','pass','alarm','win','lose','loot','dispatch','launch','deal','click'])mixer.cue(cue,1,3);
+for(const cue of ['blast','hit','skid','pass','alarm','win','lose','loot','dispatch','launch','deal','click'])mixer.cue(cue,1,3);
 mixer.rest();assert(!src.slice(src.indexOf('function highway('),src.indexOf('let storyOn')).includes("cue(!trace"));
 console.log('Audio checks passed', {calm,fast});
+const {assignment,grant}=new Function(src.split('// Orthographic')[0]+';return {assignment,grant}')();
+const first=new Set();
+for(let seed=0;seed<1296;seed++){
+ const deck=Array.from({length:8},(_,i)=>assignment(seed,i));
+ assert.equal(new Set(deck).size,8);
+ first.add(deck[0]);
+ const trace=Array.from({length:12},(_,j)=>course(0,j,seed)[0]).join('');
+ const st=startStory();assert(round(st,0,trace,seed));
+ const r=replay(seed.toString(36).padStart(2,'0')+'A'+trace);
+ assert.deepEqual(st.m,r.m);assert.deepEqual(totals(st),totals(r))
+}
+assert.equal(first.size,8);
+let st=startStory();grant(st,0);assert.equal(st.m[4],.5);grant(st,3);assert.equal(st.m[3],0);
+assert.equal(campaignBoard([run(3,'Boss','Ecotechnotopia v3 42ACCCCCAA')])[0].points,17087);
+console.log('All eight mission rewards, shuffles and replays passed')
