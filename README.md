@@ -8,7 +8,9 @@ Open **index.html** in a modern browser. No network, build, dependencies, tracki
 
 Open Share world → Enter code and paste **9,4,2,0,0.75,2,1,1**. Spin the planet, change the mix, scrub to 2050, then run the clock. Can you take the cable hit and still win? Compare a second run with the treaty allowed to expire.
 
-The renderer projects a seeded 3D mesh of 3,132 triangles and local tangent frames into Canvas 2D. It sorts geometry by depth, shades land and sea, animates a satellite, clouds and turbines, and grows cities with delivered electricity. The geography is imaginary. The game state travels in the URL fragment on a web host or via an offline world code. The last two numbers encode event choices. Scores are local, editable and strictly for friendly competition. Clear site data to remove them.
+The renderer projects a seeded 3D mesh of 3,132 triangles and local tangent frames into Canvas 2D. It sorts geometry by depth, shades land and sea, animates a satellite, clouds and turbines, and grows cities with delivered electricity. The geography is imaginary. The game state travels in the URL fragment on a web host or via an offline world code. The last two numbers encode event choices. Global ranks reads open GitHub issues across all pages. Anyone can browse. Finish a game and choose Global ranks → Post, then create the prefilled issue under your GitHub account. Your handle and eight moves are public. Close the issue to withdraw from ranking. Closing does not erase the public record. Refresh to see changes.
+
+The game validates canonical replay codes, recalculates points, keeps each account’s best run and breaks ties by earliest issue number. It ignores pull requests, bots, unrelated issues and arbitrary score claims. This is an open strategy challenge, so players can copy or optimize moves. GitHub rate limits and connectivity affect the board only. Maintainers can close spam. The offline game needs no login.
 
 ## What the game assumes
 
