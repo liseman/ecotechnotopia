@@ -360,10 +360,10 @@ function boot(width,height,dpr){
   const e=event(type,i,pointerType);
   el('map').dispatchEvent(e);env.dispatchEvent(e);time+=20;
  }
- return {...state,paint,event,send}
+ return {...state,paint,event,send,control:id=>el(id).onclick()}
 }
 for(const [width,height,dpr,pointer] of [[850,530,1,'mouse'],[366,290,3,'touch']]){
- const {island,read,sites,paint,event,send}=boot(width,height,dpr);
+ const {island,read,sites,paint,event,send,control}=boot(width,height,dpr);
  const bad=[];
  for(let i=0;i<25;i++){
   const [x,y]=island.point(i),got=island.hit(event('pointermove',i));
@@ -371,6 +371,10 @@ for(const [width,height,dpr,pointer] of [[850,530,1,'mouse'],[366,290,3,'touch']
  }
  assert.deepEqual(bad,[],width+'px bad picks '+JSON.stringify(bad));
  assert.equal(island.hit({clientX:-1,clientY:-1}),-1);
+ for(const btn of ['tiltCam','plusCam','plusCam','homeCam','minusCam','homeCam']){
+  control(btn);paint();
+  const [x,y]=island.point(12);assert(x>=0&&x<width&&y>height*.24&&y<height*.63,'Capital clipped with '+btn)
+ }
  const a=sites()[0],b=sites().at(-1);assert.notEqual(a,b);
  const before=read().code;
  send('pointerdown',a,pointer);send('pointermove',b,pointer);send('pointerup',b,pointer);paint();
