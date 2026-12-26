@@ -20,6 +20,11 @@ assert(boss.end);assert.equal(tally(boss).held,21);assert.equal(tally(boss).won,
 assert.equal(replay(opp+'0'),null);assert.equal(replay('xx0z'),null);assert.equal(replay('00-1'),null);
 const issue=(number,login,code=opp)=>({number,user:{login,type:'User'},state:'open',title:'Ecotechnotopia v4 '+code});
 assert.deepEqual(rankings([issue(2,'Sam'),issue(3,'Sam'),issue(1,'Meg'),issue(4,'<img>'),issue(6,'Eve','ff2'),{...issue(5,'X'),state:'closed'},{...issue(7,'Y'),pull_request:{}}]).map(e=>e.name),['Meg','Sam']);
+const broke={...opening(0),funds:2};
+const financed=place(broke,1,7);
+assert.equal(financed.loan,true);assert.equal(financed.funds,2);
+assert.equal(places(financed,'atom').length,0);
+assert.equal(tally({...boss,loan:true}).points,tally(boss).points-900);
 const starters=new Set(),cards=new Set();let randomWins=0;
 for(let k=0;k<1296;k++){
  let s=opening(k);
