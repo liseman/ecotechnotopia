@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ecotechnotopia • Planet arcade</title>
+<title>Ecotechnotopia • Night Shift</title><meta name="description" content="Jack the grid. Dodge the cops. Save the planet before your cabinet sells it.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10132e;color:#fff9e5;font:15px system-ui,sans-serif;--gold:#ffdc54;--mint:#62ffd1;--ink:#151831}
 body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 30% 44%,#37489e,transparent 48%),linear-gradient(155deg,#11142e 30%,#412463 74%,#fc7282 160%)}
@@ -23,48 +23,206 @@ dialog{width:min(500px,95%);max-height:90dvh}dialog::backdrop{background:#080721
 @media(max-width:860px){main{grid-template-columns:1fr}#stage{height:45vh;min-height:310px}header{flex-wrap:wrap;padding:12px 0}nav button{padding:7px;font-size:12px}#date .num{font-size:30px}#score .num{font-size:22px}#hint{font-size:10px}#metrics{gap:3px}article{padding:8px 5px;border-radius:10px}article small,article div:last-child{font-size:10px;letter-spacing:0}article .num{font-size:17px}aside{padding:14px}header h1{font-size:26px}nav{gap:4px}#orbit{bottom:10%}#sliders{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}.group{grid-column:1/-1;margin:4px 0}output,label{font-size:12px}.dot{display:none}#time{font-size:12px}}
 @media(max-width:525px){nav{width:100%}nav button{flex:1}header{justify-content:center}#stage{height:38vh}main{gap:8px}#score small,#date small{font-size:9px}#sliders label span{font-size:11px}}
 </style>
-<header><h1><span>Eco</span>technotopia</h1><nav><button id="rank">★ Global ranks</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
-<main><section><div id="stage"><canvas id="world" aria-label="Drag to spin your planet"></canvas>
+<style>
+[hidden]{display:none!important}
+body.racing #desk,body.racing #tape,body.racing #dispatch{display:none}body.racing main{grid-template-columns:1fr}body.racing #roadwrap{height:72vh}body.racing nav{pointer-events:none;opacity:.45}body.shift{background:#100c23}
+body.shift:before{background:radial-gradient(ellipse at 30% 32%,#46267b,transparent 62%),linear-gradient(158deg,#100c24 35%,#411437)}
+.shift #classic,.shift #time,.shift #status,.shift #score,.shift #hint,body:not(.shift) #dispatch,body:not(.shift) #tape,body:not(.shift) #roadwrap,body:not(.shift) #desk,body:not(.shift) #cabinet{display:none}
+.shift main{grid-template-columns:minmax(0,1fr) clamp(370px,34vw,455px);gap:20px}
+.shift #stage{height:clamp(275px,39vh,500px)}
+#roadwrap{display:none;position:relative;isolation:isolate;border:2px solid #ff6298;border-radius:20px;overflow:hidden;height:clamp(370px,54vh,650px);box-shadow:0 6px #090718}
+.intro #roadwrap,.racing #roadwrap{display:block}
+.intro #stage,.racing #stage,.racing #introtext,body:not(.racing) #steering,.intro #metrics,.intro #report,.racing #report,.racing #metrics,.intro #cabinet,.racing #cabinet{display:none}
+#introtext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;text-shadow:0 4px #170b36}
+#introtext b{font:italic 1000 clamp(42px,6vw,86px)/.88 system-ui;letter-spacing:-.065em;transform:rotate(-5deg);color:#fff3c7;-webkit-text-stroke:2px #20102c;text-shadow:0 5px #ff2985,0 10px #210e36}
+#introtext small{transform:rotate(-5deg);background:#110d27;padding:6px 10px;margin-top:18px}
+#steering{position:absolute;bottom:4px;left:5%;width:90%;display:flex;justify-content:space-between}
+#steering button{font-size:20px;background:#160628c9;min-width:65px}
+#tape{background:#160e2b;border-left:5px solid #ff4980;padding:12px 14px;line-height:1.4;border-radius:4px;margin:12px 0;font-size:14px;font-weight:650}
+#radio{color:#ffdd8d}#dispatch{padding:14px 0}#dispatch button,header button{font-size:13px;padding:9px}
+#desk{align-self:start;background:#1a1231;border:2px solid #774983;border-radius:20px;padding:19px;box-shadow:0 6px #0e071d}
+#desk h2{font-size:clamp(26px,2.5vw,38px);line-height:1.03;font-style:italic;text-transform:uppercase;margin:10px 0}
+#desk p{color:#e0d7ec;font-size:14px}#desk small{color:#71ffdc}
+#desk .go{background:#ffdf5c;font-size:21px}
+.job{text-align:left;width:100%;padding:12px;margin:5px 0;font-size:14px;background:linear-gradient(110deg,#37215d,#271942);border-left:4px solid #ff6298}
+.job strong{font-size:17px;letter-spacing:-.025em}.job em{color:#ffe886;font-style:normal;font-size:12px}.job span.desc{display:block;font-weight:500;margin:6px 0;color:#f1e5ff}.job:disabled{opacity:.53;cursor:default}
+.job:hover:enabled{background:#513373;border-color:#60ffda}
+#cabinet{border:1px solid #ffffff35;padding:13px;border-radius:14px;background:#160d2b}
+#cabinet b{font-size:16px;color:#ffe778}
+#cabinet .meter{flex:1;min-width:0}#cabinet i{display:block;height:8px;border-radius:5px;margin-top:5px}
+#ledger{padding-top:8px;font-size:12px;color:#e8dcff}
+.shift article .num{font-size:clamp(17px,1.65vw,25px)}
+#desk .flash{background:#421336;border:1px dashed #fc6695;padding:10px;border-radius:10px;font-size:13px;margin:9px 0}
+#desk .flash b{color:#ff9ac4}
+#desk .row button{flex:1;padding:9px 5px}
+#desk button:disabled{cursor:default}
+#desk .headline{font-size:21px;color:#ffdd75;font-weight:900}
+@media(max-width:960px){.shift main{grid-template-columns:1fr}.shift #stage{height:260px;min-height:0}#roadwrap{height:40vh;min-height:285px}#dispatch{padding:5px 0}#desk{padding:14px}#tape{margin:6px 0;font-size:12px}header{flex-wrap:wrap}.shift article .num{font-size:16px}#cabinet{padding:8px}#cabinet b{font-size:13px}.shift #metrics{margin:5px 0}#desk p{margin:6px 0}.shift #report button{padding:6px}#desk h2{font-size:26px}}
+@media(max-width:550px){header button{font-size:11px;padding:7px 4px}#dispatch button{font-size:11px}#dispatch{gap:3px}.shift article small{font-size:9px}#cabinet .row{gap:5px}.shift #stage{height:210px}#desk .job{font-size:13px}#desk .job strong{font-size:15px}.racing #roadwrap{height:61vh}}
+</style>
+<header><h1><span>Eco</span>technotopia</h1><nav><button id="switch">Sandbox</button><button id="rank">★ Global ranks</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
+<main><section>
+<div id="roadwrap"><canvas id="road" tabindex="0" aria-label="Sunset highway. Tap a lane or steer with arrow keys."></canvas><div id="introtext"><b>NIGHT SHIFT</b><small>8 deals • 1 planet • zero immunity</small></div><div id="steering"><button id="left">◀</button><button id="brake">Ⅱ</button><button id="right">▶</button></div></div>
+<div id="cabinet"></div><div id="stage"><canvas id="world" aria-label="Drag to spin your planet"></canvas>
 <div id="date"><small class="tag" id="mode">Projection</small><div class="num" id="year"></div></div>
 <div id="score"><small>★ Planet points</small><div class="num" id="pts"></div></div>
 <div id="orbit"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="spin" aria-label="Toggle rotation">Ⅱ</button></div><div id="hint">Drag to spin · Tap a city for news</div></div>
-<div id="time"><div class="row"><b>2026</b><small id="status"></small><b>2050</b></div><input aria-label="Forecast year" id="timeline" type="range" min="2026" max="2050" value="2030"></div>
+<div id="tape"><span id="radio"></span></div><div id="time"><div class="row"><b>2026</b><small id="status"></small><b>2050</b></div><input aria-label="Forecast year" id="timeline" type="range" min="2026" max="2050" value="2030"></div>
 <div id="metrics"></div>
-<div class="row"><small>Annual game estimates · vs frozen grid</small><button id="data">Impacts ↗</button></div></section>
-<aside><div class="row"><h2>Mission 2030</h2><button id="reset">↺ Reset</button></div>
+<div id="report" class="row"><small>Estimates vs business as usual</small><button id="data">Impacts ↗</button></div><div id="dispatch" class="row"><button id="guide">Rules</button><button id="bau">Business as usual</button><button id="sound">Sound off</button><button id="fresh">New run</button></div></section><div id="desk"></div>
+<aside id="classic"><div class="row"><h2>Mission 2030</h2><button id="reset">↺ Reset</button></div>
 <p>Give everyone US-level electricity. Bring Earth back to 2010 temperatures. <b>Hold both through 2050.</b></p>
 <div id="sliders"></div><div class="group row"><b>Annual bill</b><b id="bill"></b></div>
 <div id="advisor"></div><div class="row"><button id="dice">⚄ Wild mix</button><button id="preset">Blueprints</button><button id="help">Rules</button></div>
 <button class="go" id="go">▶ Run my world</button></aside></main>
-<footer><span>ECOTECHNOTOPIA / 01 &nbsp; • &nbsp; A speculative planetary arcade</span><button id="math">Model & sources</button></footer>
+<footer><span>ECOTECHNOTOPIA / NIGHT SHIFT &nbsp; • &nbsp; A speculative planetary arcade</span><button id="math">Model & sources</button></footer>
 <dialog id="modal"><button id="close" aria-label="Close">✕</button><div id="content"></div></dialog>
 <script>
 'use strict';
 const $=s=>document.getElementById(s), initial=[.32,.85,.35,2,0,0], limits=[12,12,6,14,1,10], names=['Nuclear','Wind + solar','Hydro + geo','Fossil fuels','SAI ceiling','CO₂ removal'],colors=['#ae83ff','#41d496','#36c8fa','#fc8258','#5da6ff','#ed83ba'];
 // TW delivered, °C of available shading, Gt CO2 removed annually
-function simulate(m,events=[],response=1){
- let rows=[],carbon=0,cooling=0,risk=0;
+// Scenario model. BAU and interventions use identical response functions.
+function pathOf(m,events,response,history,bau){
+ let rows=[],carbon=0,cooling=0,reef=0,thaw=0,pressure=1,reefYear=0,thawYear=0;
  for(let y=2026;y<=2050;y++){
-  let t=y-2026,f=Math.min(1,t/4),[n,w,h,g,a,r]=m.map((v,i)=>initial[i]+(v-initial[i])*f);
+  let t=y-2026,f=Math.min(1,t/4),policy=history?.[y]||{},[n,w,h,g,a,r]=bau?initial.map(x=>x*1.02**t):history?(policy.m||rows.at(-1)?.m||initial):m.map((v,i)=>initial[i]+(v-initial[i])*f);
   let extra=0;
   if(y>=2029&&events[0]===1)extra+=.42;
   if(y>=2029&&events[0]===2)w*=.76,n*=.9;
-  if(y>=2036&&events[1]===1)extra+=.32;
+  if(y>=2036&&events[1]===1)extra+=.012;
   if(y>=2036&&events[1]===2&&y<=2038)a=0;
-  let pop=8.3+.056*t,power=(n+w+h+g)/pop,co2=24+g*6-r;
+  r=Math.min(r,(n+w+h+g)*8.76/2);
+  let pop=8.3+.056*t,dac=r*2/8.76,power=Math.max(0,n+w+h+g-dac)/pop,co2=24+g*6-r+(thawYear?1:0);
   if(t)carbon+=co2;
-  let raw=1.4+carbon*.00045+.004*t;
-  cooling+=.68*(Math.min(a*response,Math.max(0,raw-1))-cooling);
+  let raw=1.5+carbon*.00045+.004*t,command=Math.min(a,Math.max(0,raw-1)/response);
+  cooling+=.8*(command*response-cooling);
   let temp=raw-cooling;
-  let deaths=8760*(n*.03+w*.03+h*.5+g*14);
-  let lives=8760*(.32*.03+.85*.03+.35*.5+2*14)-deaths;
-  risk+=.12*((1.4+t*.0202)**2-temp**2-risk);
-  let species=18*risk;
-  let cost=.00876*(n*85+w*55+h*70+g*80+Math.max(0,w-n-h)*58)+r*.16+a*.11+extra;
+  reef=temp>=1.55?reef+1:0;thaw=temp>=1.8?thaw+1:0;
+  if(reef>=3&&!reefYear)reefYear=y;
+  if(thaw>=3&&!thawYear)thawYear=y;
+  let pollution=8760*(n*.03+w*.03+h*.5+g*14);
+  let heat=546000*pop/8.3*Math.exp(.45*(temp-1.1))*(policy.care?.82:1);
+  pressure+=.15*((temp/1.5)**2-pressure);
+  let lost=80*pressure*(reefYear?1+.4*Math.min(1,(y-reefYear+1)/10):1)*(policy.park?.65:policy.flood?1.25:1);
+  let sai=command*20,cost=.00876*(n*85+w*55+h*70+g*80+Math.max(0,w-n-h)*58)+r*.16+sai/1000+extra;
   let ok=power>=1.5&&Math.abs(temp-1)<=.05;
-  rows.push({y,power,temp,cost,co2,lives,species,ok,cooling,m:[n,w,h,g,a,r]})
+  rows.push({y,power,temp,cost,co2,dead:heat+pollution,heat,pollution,lost,reefYear,thawYear,sai,dac,ok,cooling,m:[n,w,h,g,a,r]})
  }
  return rows
+}
+const baseline=pathOf(initial,[],1,null,true);
+function simulate(m,events=[],response=1,history=null){
+ return pathOf(m,events,response,history,false).map((d,i)=>({...d,lives:baseline[i].dead-d.dead,species:baseline[i].lost-d.lost}))
+}
+// NIGHT SHIFT. Decisions take effect in the following year.
+const dates=[2026,2027,2028,2029,2032,2036,2041,2046,2050];
+const campaignNames=['Grid','Street','Reef'];
+function docket(i,s){
+ const c=(title,quote,cost,rep,delta={},special='')=>({title,quote,cost,rep,delta,special});
+ return [
+ ['Blackout Beach','The casino has power. The maternity ward has candles. Somebody just put a brick through your limo.',
+ c('Take the casino grid','Get 4 TW of rooftop solar. Every valet in town has your plate.',3,[1,2,-1],{1:4}),
+ c('Buy the shipyard','Commission 6 TW of nuclear in 2029. Pay now. Sweat until then.',4,[3,-2,0],{},'yard'),
+ c('Sign with PetroDaddy','5 TW of gas today. A man in loafers now owns your phone.',0,[2,2,-4],{3:5},'oil')],
+ ['The sun has a manager','Your weather minister wants a private jet. The jet already has a weather minister.',
+ c('Open skies pact','Authorize 0.50°C of SAI. $10B a year at full output. Publish every flight.',2,[0,1,1],{4:.5}),
+ c('Rent the sunset','0.85°C of SAI capacity. The sponsor gets naming rights to dusk.',0,[2,-2,-2],{4:.85},'rent'),
+ c('Roof the barrios','2 TW solar and heat shelters. Skip SAI for now. Last call next round.',1,[0,3,2],{1:2},'care')],
+ ['Concrete jungle',s.yard?'The shipyard delivers 6 TW next year. Their invoice says “miscellaneous boat.”':'The zoning board has chained itself to a parking meter.',
+ c('Clone the reactors','6 TW nuclear. Bulldoze a golf course. The golfers have lawyers.',4,[3,-2,0],{0:6}),
+ c('Go full disco','5 TW wind and solar. Noisy neighbors. Very quiet air.',2,[1,0,-1],{1:5}),
+ c('Crash the climate summit','0.85°C SAI ceiling and 3 TW nuclear. Fire the protocol department.',3,[-1,-2,1],{0:3,4:.85})],
+ ['Midnight deadline','At sunrise the whole world gets a meter. Below 1.5 kW per head and the lights start going out.',
+ c('The midnight special','4 TW nuclear and SAI ceiling raised to 0.9°C. The unions want overtime.',4,[1,-2,-1],{0:4,4:.9}),
+ c('Burn the evidence','6 TW gas. The skyline now comes in a lovely shade of cough.',0,[2,1,-4],{3:6}),
+ c('Wire the volcano','3 TW geothermal. The volcano declines to comment.',2,[0,1,1],{2:3})],
+ ['Suckers, Inc.',s.oil?'PetroDaddy wants green credits for a machine powered by its own smokestack.':'A carbon startup just raised a billion dollars to invent a very large nostril.',
+ c('Fund the vacuum','Capture 3 Gt CO₂/year. Costs $480B/year and draws 0.68 TW.',3,[2,-1,2],{5:3}),
+ c('Cool the streets','Heat shelters cut heat deaths by 18%. Leave the exhaust in the air.',1,[-1,3,1],{},'care'),
+ c('Scrap the smokestacks','Replace up to 4 TW fossil with 4 TW nuclear. Buy out the crews.',4,[-2,1,3],{0:4,3:-4})],
+ ['Hostile takeover',s.rent?'Your sunset sponsor is bankrupt. A crypto exchange bought the sky at auction.':'A senator livestreams a sunburn. The cooling treaty loses its majority.',
+ c('Put the sky in a trust','Protect SAI and lift the ceiling to 1°C. Give the island bloc a veto.',s.rent?5:3,[-1,1,2],{4:1},'trust'),
+ c('Let the planes sit','Stop SAI for three years. See what comes roaring back.',0,[1,2,-2],{},'pause'),
+ c('Sell the moon','Keep current SAI. The moon now advertises a sports betting app.',0,[3,-3,-2],{},'moon')],
+ ['The last frog',s.moon?'The moon ad keeps an entire wetland awake. The frogs have hired a litigator.':'The last breeding pair of nightclub frogs lives under the proposed substation.',
+ c('Build around the frogs','Protect habitat and cut modeled extinctions by 35%.',2,[-1,1,4],{},'park'),
+ c('Flood the valley','2 TW hydro. The frog gets a commemorative stamp.',0,[3,0,-4],{2:2},'flood'),
+ c('Fire the oil lobby','Swap up to 5 TW fossil for 5 TW wind. Someone keys your car.',3,[-2,1,3],{3:-5,1:5})],
+ ['Last exit',s.pause?'The cooling gap made the history books. Your memoir calls it a software update.':'Your successor wants the keys. Your accountant wants immunity.',
+ c('Public power forever','2 TW clean power. Keep heat shelters open for the last four years.',2,[1,3,0],{1:2},'care'),
+ c('Buy back the coast','Retire 2 TW fossil. Protect habitat if still exposed.',2,[-2,1,3],{3:-2},'park'),
+ c('Declare victory early','A parade costs nothing if nobody gets paid.',0,[1,-2,0])]
+ ][i]
+}
+function startStory(){return {i:0,m:initial.slice(),rep:[6,6,6],cash:6,years:{},log:[],points:0,heat:0}}
+function course(i,j,key){
+ let n=((key+1)*997+31*i+53*j)*104729;
+ n=(Math.imul(n^(n>>>16),0x45d9f3b)>>>0);
+ let prize=n%3;return [prize,(prize+1+((n>>>8)%2))%3]
+}
+function perform(i,trace,key){
+ let loot=0,hits=0,streak=0,best=0;
+ for(let j=0;j<trace.length;j++){
+  let [good,bad]=course(i,j,key),lane=+trace[j];
+  if(lane===good){loot++;best=Math.max(best,++streak)}else{streak=0;if(lane===bad)hits++}
+ }
+ return {loot,hits,best,bonus:Math.floor(loot/3),busted:hits>=3}
+}
+function round(s,pick,trace,key){
+ let i=s.i,card=docket(i,s)[pick+2],race=perform(i,trace,key);
+ if(!card||s.end||card.cost>s.cash+race.bonus)return false;
+ s.cash+=race.bonus-card.cost;
+ let scandalNow=scandal(s,key);s.cash=Math.max(0,s.cash+scandalNow[3]);s.heat+=scandalNow[4]||0;s.rep=s.rep.map((x,j)=>x+scandalNow[2][j]);
+ s.heat=Math.max(0,s.heat+(race.busted?2:trace?0:-1)+(['oil','moon','rent'].includes(card.special)?1:0));
+ s.rep=s.rep.map((v,j)=>Math.min(10,v+card.rep[j]-(j===1&&race.busted?2:0)));
+ for(let [j,v] of Object.entries(card.delta))s.m[j]=j==='4'?Math.max(s.m[j],v):Math.max(0,s.m[j]+v);
+ if(card.special)s[card.special]=true;
+ if(i===2&&s.yard)s.m[0]+=6;
+ for(let y=dates[i]+1;y<=dates[i+1];y++){
+  let m=s.m.slice();
+  if(s.pause&&y>=2037&&y<=2039)m[4]=0;
+  s.years[y]={m,care:s.care,park:s.park,flood:s.flood}
+ }
+ let data=simulate(initial,[],1,s.years),span=data.filter(d=>d.y>dates[i]&&d.y<=dates[i+1]),last=span.at(-1);
+ let missed=span.filter(d=>d.y>=2030&&!d.ok).length;
+ if(missed)s.rep[1]-=Math.min(3,missed);
+ if(last.co2>45)s.rep[2]--;
+ if(last.ok)s.cash++;
+ s.cash+=1+(s.rep[0]>=8?1:0);
+ s.points+=race.loot*30+race.best*20-race.hits*25;
+ s.log.push({card:card.title,missed,span,race});
+ s.i++;
+ s.end=s.rep.some(x=>x<=0)?['Grid strike','Palace eviction','Island revolt'][s.rep.findIndex(x=>x<=0)]:s.heat>=5?'Indicted':s.i===8?'Final edition':'';
+ return true
+}
+function totals(s){
+ let played=s.log.flatMap(l=>l.span),sum=k=>played.reduce((a,d)=>a+d[k],0),held=played.filter(d=>d.y>=2030&&d.ok).length;
+ return {held,lives:sum('lives'),species:sum('species'),dead:sum('dead'),lost:sum('lost'),points:Math.max(0,Math.round(s.points+held*400+(held===21&&s.end==='Final edition'?2500:0)+sum('lives')/5000+sum('species')*2-sum('cost')*5+s.rep.reduce((a,b)=>a+b)*30))}
+}
+function replay(str){
+ if(!/^[0-9a-z]{2}([abc]([012]{12})?){1,8}$/.test(str))return null;
+ const s=startStory(),key=parseInt(str.slice(0,2),36);
+ for(const m of str.slice(2).matchAll(/([abc])([012]*)/g))if(!round(s,'abc'.indexOf(m[1]),m[2],key))return null;
+ return s
+}
+function scandal(s,key){
+ const options=[
+ ['The Minister of Water is selling bathwater.','Reef −1',[0,0,-1],0],
+ ['The morgue wins a five-star review for air conditioning.','Street −1',[0,-1,0],0],
+ ['A billionaire’s bunker floods. He discovers taxation.','+2 clout',[0,0,0],2],
+ ['Power company apologizes for billing the dead twice.','Grid −1',[-1,0,0],0],
+ ['The funeral lobby buys a coal mine. Vertical integration.','Street −1 · +1 clout',[0,-1,0],1],
+ ['A union seizes a yacht. Turns out it floats just fine as a clinic.','Street +2',[0,2,0],0],
+ ['Congress accidentally passes a bill while testing the buttons.','+1 clout',[0,0,0],1],
+ ['A private island declares independence at low tide.','Reef +1',[0,0,1],0],
+ ['The emergency fund was last seen in a divorce settlement.','−1 clout',[0,0,0],-1],
+ ['An oil baron leaves his fortune to an endangered shrimp.','Reef +2',[0,0,2],0],
+ ['The minister of transparency has disappeared.','+1 heat',[0,0,0],0,1],
+ ['A grid executive gets trapped in his own smart fridge.','Grid −1 · Street +1',[-1,1,0],0]
+ ];
+ let x=key+721;
+ for(let k=0;k<=s.i;k++){x=(Math.imul(x,1664525)+1013904223)>>>0;if(k<s.i)options.splice((x>>>8)%options.length,1)}
+ return options[(x>>>8)%options.length]
 }
 function evaluate(rows){
  let years=rows.slice(4),held=years.filter(d=>d.ok).length,avg=k=>years.reduce((s,d)=>s+d[k],0)/21;
@@ -105,7 +263,7 @@ function poly(points,color,stroke=false){
 function circle(x,y,r,c){ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=c;ctx.fill()}
 function line(a,b,c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
 function frame(now){
- requestAnimationFrame(frame);if(!scene||now-last<32)return;
+ requestAnimationFrame(frame);if(!scene||!canvas.clientWidth||now-last<32)return;
  let dt=min(.08,(now-last)/1000);last=now;if(auto&&!drag){yaw+=dt*.079;time+=dt}
  let W=canvas.clientWidth,H=canvas.clientHeight,D=min(2,devicePixelRatio),R=min(W*.385,H*.387)*zoom;
  if(canvas.width!==Math.round(W*D)||canvas.height!==Math.round(H*D)){canvas.width=Math.round(W*D);canvas.height=Math.round(H*D)}
@@ -132,7 +290,7 @@ function frame(now){
  for(let f of faces){
   let [a,b,c]=f.tri.map(v=>v.q),z=(a[2]+b[2]+c[2])/3;if(z<-.05)continue;
   let light=.78+.29*z-.24*a[1]/R-.16*b[0]/R;
-  let color=f.ice?'dcfaff':f.ocean?(f.height>-.08?'26dbe6':'228cff'):f.height<.55?'ffdc87':hot?'d39849':f.height>1.55?'20b078':'86de57';
+  let color=f.ice?(scene.thawYear?'77a7bc':'dcfaff'):f.ocean?(f.height>-.08?(scene.reefYear?'f6e0c3':'26dbe6'):'228cff'):f.height<.55?'ffdc87':hot?'d39849':f.height>1.55?'20b078':'86de57';
   batch.push({a,b,c,z,color:tint(color,light*f.v),shine:f.ocean&&f.v>1.043})
  }
  batch.sort((a,b)=>a.z-b.z);
@@ -205,24 +363,24 @@ function update(){
  inputs.forEach((el,i)=>{el.value=mix[i];paint(el);$('o'+i).textContent=mix[i].toFixed(2)+units[i]});
  let d=rows[4],end=rows[24];
  $('bill').textContent='$'+d.cost.toFixed(2)+'T in 2030';
- $('advisor').textContent=d.power<1.5?'⚡ Add '+(1.5*(8.3+.056*4)-d.power*(8.3+.056*4)).toFixed(2)+' TW to reach US levels in 2030.':d.temp>1.05?'☀ Too hot. Try a higher stratospheric aerosol injection (SAI) ceiling.':end.power<1.5?'⚡ More people by 2050. Build a bigger grid.':end.temp>1.05?'☀ Cooling runs out. Cut fossil fuels or raise the ceiling.':result.win?'★ On track! Can your plan survive two surprises?':'Check the annual impacts for missed targets.';
+ $('advisor').textContent=d.power<1.5?'⚡ Add '+(1.5*(8.3+.056*4)+d.dac-d.m.slice(0,4).reduce((a,b)=>a+b)).toFixed(2)+' TW to reach US levels in 2030.':d.temp>1.05?'☀ Too hot. Try a higher stratospheric aerosol injection (SAI) ceiling.':end.power<1.5?'⚡ More people by 2050. Build a bigger grid.':end.temp>1.05?'☀ Cooling runs out. Cut fossil fuels or raise the ceiling.':result.win?'★ On track! Can your plan survive two surprises?':'Check the annual impacts for missed targets.';
  draw()
 }
 function draw(){
  let d=scene=rows[+$('timeline').value-2026];paint($('timeline'));
  $('year').textContent=d.y;$('pts').textContent=fmt(result.points);$('mode').textContent=running?'Live run':events.length===2?'Replay':'Projection';
  $('status').textContent=d.y<2030?'Building…':d.ok?'✓ Both targets met':d.power<1.5?'Power shortage':'Off temperature';
- $('metrics').innerHTML=[['⚡ kW / person',d.power.toFixed(3),'Goal ≥ 1.50',d.power>=1.5],['◉ Warming','+'+d.temp.toFixed(3)+'°','Goal 1 ± .05°C',abs(d.temp-1)<=.05],['♥ Lives / yr',signed(d.lives),'Power safety',d.lives>=0],['✿ Species / yr',signed(d.species),'Risk units¹',d.species>=0]].map(([l,v,t,good])=>'<article><small>'+l+'</small><div class="num" style="color:'+(good?'var(--mint)':'#ff997e')+'">'+v+'</div><div>'+t+'</div></article>').join('')
+ $('metrics').innerHTML=impact(d);$('bill').textContent=money(d.cost)+' · SAI $'+d.sai.toFixed(1)+'B/yr';
 }
 $('timeline').oninput=draw;
 function loadPlan(m,e=[]){stop();mix=m.slice();events=e.slice();$('timeline').value=2030;$('modal').close();update()}
 $('reset').onclick=()=>{rival=null;$('hint').textContent='Drag to spin · Tap a city for news';loadPlan(initial)};
 $('dice').onclick=()=>loadPlan(limits.map((l,i)=>+(Math.random()*l*(i===3?.3:i<4?.8:1)).toFixed(2)));
-let plans=[['Atomic beach party',[9,4,2,0,.75,2]],['Always sunny',[0,11,5,0,.9,0]],['Coal comfort',[1,1,1,12,.5,0]],['No sky hacks',[8,5,2,0,0,10]]];
+let plans=[['Atomic beach party',[9,4,2,0,.9,0]],['Always sunny',[0,11,5,0,.9,0]],['Coal comfort',[1,1,1,12,.5,0]],['No sky hacks',[8,5,2,0,0,10]]];
 $('preset').onclick=()=>{show('Steal a blueprint','<p>Pick a starting grid. Then beat it on cost and lives.</p>'+plans.map(([n],i)=>'<button id="p'+i+'">'+n+'</button>').join(''));plans.forEach((p,i)=>$('p'+i).onclick=()=>loadPlan(p[1]))};
 function stop(){clearInterval(timer);running=false;for(let el of [...inputs,$('timeline'),$('dice'),$('preset')])el.disabled=false;$('go').textContent='▶ Run my world';$('mode').textContent='Projection'}
 function fork(i){
- let options=i?['The sky goes on strike','The cooling treaty expires in 2036. Renewal pays for monitoring, governance and a backup fleet. Walk away and SAI pauses for three years. Watch for rebound.','Renew · +$320B/yr','Let it lapse']:['The great copper caper','A cable shortage hits in 2029. Guarantee grid connections or permanently lose 24% of wind + solar and 10% of nuclear output.','Buy cables · +$420B/yr','Take the hit'];
+ let options=i?['The sky goes on strike','The cooling treaty expires in 2036. Renewal pays for monitoring, governance and a backup fleet. Walk away and SAI pauses for three years. Watch for rebound.','Renew · +$12B/yr','Let it lapse']:['The great copper caper','A cable shortage hits in 2029. Guarantee grid connections or permanently lose 24% of wind + solar and 10% of nuclear output.','Buy cables · +$420B/yr','Take the hit'];
  show(options[0],'<p>'+options[1]+'</p><button class="gold" id="safe">'+options[2]+'</button><button id="risk">'+options[3]+'</button>');
  $('modal').onclose=()=>{ $('modal').onclose=null;if(events.length===i){stop();draw()} };
  ['safe','risk'].forEach((id,j)=>$(id).onclick=()=>{events.push(j+1);$('modal').close();update()})
@@ -266,10 +424,10 @@ function standings(issues){
 const home='https://github.com/liseman/ecotechnotopia';
 let boardRequest=0;
 async function leaderboard(){
- const request=++boardRequest,run=events.length===2&&!running?code({mix,events}):null;
- const send=run?'<p>Publish your replay and GitHub username by clicking <b>Create</b> in the prefilled public issue. Keep its title unchanged. Return here and refresh.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent('EcoRun v1 '+run)+'&body='+encodeURIComponent('Play this run: https://liseman.github.io/ecotechnotopia/#'+run)+'">Post '+fmt(result.points)+' pts ↗</a>':'<p>Finish a run to post your score via GitHub.</p>';
- show('Global leaderboard','<p>Personal bests worldwide · Tap a player to challenge their grid.</p><div id="board">Checking scores…</div>'+send+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="practice">Atomic beach party · 9,737 ★</button>');
- $('practice').onclick=()=>decode('9,4,2,0,0.75,2,1,1');
+ const story=storyOn,request=++boardRequest,run=story?(S.end?serial:null):events.length===2&&!running?code({mix,events}):null;
+ const send=run?'<p>Publish your replay and GitHub username by clicking <b>Create</b> in the prefilled public issue. Keep its title unchanged. Return here and refresh.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent((story?'NightShift v2 ':'EcoRun v1 ')+run)+'&body='+encodeURIComponent('Play this run: https://liseman.github.io/ecotechnotopia/#'+(story?'run-':'')+run)+'">Post '+fmt(story?totals(S).points:result.points)+' pts ↗</a>':'<p>Finish a run to post your score via GitHub.</p>';
+ show(story?'Night Shift · Global':'Sandbox · Global','<p>Personal bests worldwide · Tap a player to challenge their grid.</p><div id="board">Checking scores…</div>'+send+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="practice">Atomic beach party</button>');
+ $('practice').textContent=story?'Beat the mayor · 17,087 ★':'Atomic beach party';$('practice').onclick=()=>story?challenge('42acccccaa'):decode('9,4,2,0,0.9,0,1,1');
  $('refresh').onclick=leaderboard;
  try{
   const all=[];
@@ -280,12 +438,12 @@ async function leaderboard(){
    if(request!==boardRequest||!$('board'))return;
    if(part.length<100)break
   }
-  const scores=standings(all),board=$('board');
+  const scores=story?rankings(all):standings(all),board=$('board');
   board.textContent=scores.length?fmt(scores.length)+' players · Highest score first':'No ranked players yet. Claim the first spot!';
   for(const [i,e] of scores.entries()){
    let b=document.createElement('button');b.style.width='100%';b.className='row';
    b.textContent=(['🥇','🥈','🥉'][i]||'#'+(i+1))+' '+e.name+' · '+fmt(e.points)+' ★ · '+e.held+'/21';
-   b.style.overflowWrap='anywhere';b.onclick=()=>decode(code(e));board.append(b)
+   b.style.overflowWrap='anywhere';b.onclick=()=>story?challenge(e.key):decode(code(e));board.append(b)
   }
  }catch{if($('board')&&request===boardRequest)$('board').textContent='Couldn’t reach GitHub. Check your connection or retry later if rate limited.'}
 }
@@ -301,23 +459,229 @@ function share(){
 }
 $('share').onclick=share;
 function decode(s){if(!/^[0-9.]+(,[0-9.]+){5,7}$/.test(s))return false;let v=s.split(',').map(Number),e={mix:v.slice(0,6),events:v.slice(6)};if(!valid(e))return false;loadPlan(e.mix,e.events);rival=result.points;$('hint').textContent='Challenge · Beat '+fmt(rival)+' points';return true}
-if(!decode(location.hash.slice(1)))update();
 $('help').onclick=()=>show('How to play','<p>Drag the sliders to set average generation in terawatts. Start with a blueprint or roll a wild mix. Your grid ramps up from 2026 to 2030, then stays fixed while the population grows.</p><p>Hit 1.5 kW per person and +0.95 to +1.05°C every year from 2030 to 2050. SAI is stratospheric aerosol injection. Set its maximum cooling and an imaginary controller adjusts it yearly.</p><p>Scrub the timeline to preview. Run your world to face two decisions. Use the spin button to pause motion.</p><p>Earn up to 400 points each year for power, temperature and hitting both. Add 2,500 for a perfect streak and 1 per 200 average annual lives saved. Lose 210 per trillion dollars of average annual cost. Scores floor at zero.</p>');
 $('data').onclick=()=>{
- let lo=simulate(mix,events,.75),hi=simulate(mix,events,1.25);
- show('Annual impacts','<p>Central game estimates vs keeping 2026 generation fixed. Positive values mean fewer deaths and less species risk. ¹Species are fictional risk units, not observed extinctions.</p><p>In '+scene.y+', '+scene.co2.toFixed(1)+' Gt net CO₂ and '+scene.cooling.toFixed(2)+'°C shading. Vary SAI capacity ±25% and warming spans +'+hi[scene.y-2026].temp.toFixed(2)+' to +'+lo[scene.y-2026].temp.toFixed(2)+'°C. This tests one assumption only.</p><table><tr><th>Year</th><th>kW/p</th><th>°C</th><th>Lives</th><th>Sp.¹</th><th>$T</th></tr>'+rows.map(d=>'<tr><td>'+(d.ok?'✓':'')+d.y+'</td><td>'+d.power.toFixed(2)+'</td><td>'+d.temp.toFixed(2)+'</td><td>'+signed(d.lives)+'</td><td>'+signed(d.species)+'</td><td>'+d.cost.toFixed(2)+'</td></tr>').join('')+'</table><button id="more">Model & sources</button>');$('more').onclick=$('math').onclick
+ let lo=simulate(mix,events,.75,historyPath),hi=simulate(mix,events,1.25,historyPath);
+ const list=storyOn&&!bauMode?rows.slice(0,dates[S.i]-2025):rows,now=scene,part=list.filter(d=>d.y>2026&&d.y<=now.y),sum=k=>part.reduce((n,d)=>n+d[k],0);
+ show('The body count','<p>Through '+now.y+' · '+summary({lives:sum('lives'),species:sum('species')})+'.</p><p>In '+now.y+' the model estimates '+fmt(now.dead)+' heat and electricity deaths and '+fmt(now.lost)+' climate-related extinctions. BAU has '+fmt(baseline[now.y-2026].dead)+' deaths and '+fmt(baseline[now.y-2026].lost)+' extinctions.</p><p>SAI $'+now.sai.toFixed(1)+'B/year · DAC '+now.dac.toFixed(2)+' TW · '+now.co2.toFixed(1)+' Gt net CO₂/year.</p><small>Annual changes vs business as usual. Negative means worse.</small><table><tr><th>Year</th><th>kW/p</th><th>°C</th><th>Lives</th><th>Species</th><th>$T</th></tr>'+list.map(d=>'<tr><td>'+(d.ok?'✓':'')+d.y+'</td><td>'+d.power.toFixed(2)+'</td><td>'+d.temp.toFixed(2)+'</td><td>'+signed(d.lives)+'</td><td>'+signed(d.species)+'</td><td>'+d.cost.toFixed(2)+'</td></tr>').join('')+'</table><p>Illustrative estimates. Vary the assumed extinction rate 0.1× to 10× and this year’s losses span '+fmt(now.lost*.1)+'–'+fmt(now.lost*10)+' species.'+(bauMode?'':' Vary SAI capacity ±25% and warming spans +'+hi[now.y-2026].temp.toFixed(2)+' to +'+lo[now.y-2026].temp.toFixed(2)+'°C.')+' These are sensitivity tests.</p><button id="more">Model & sources</button>');$('more').onclick=$('math').onclick
+
 };
 $('math').onclick=()=>show('Inside the model',`<p>A speculative game. All numbers are scenario assumptions unless linked. Central values are conditional estimates, with no calibrated probabilities. Extreme construction rates and precise thermostat control are fantasy.</p>
 <h3>Power for everyone</h3><p>1.5 kW continuous = 13,140 kWh per year, a rounded US generation benchmark. Equal distribution assumed. Population rises from 8.3 billion by 56 million/year. No regional grids, storage physics or construction delays.</p>
 <a href="https://ourworldindata.org/grapher/per-capita-electricity-consumption" target="_blank">Electricity data ↗</a>
-<h3>Two kinds of cooling</h3><p>2010 proxy = +1°C over 1850–1900, rounding the 2001–20 mean. From +1.4°C in 2026 add .004°C/year plus .00045°C per cumulative Gt CO₂. Annual emissions = 24 + 6 × fossil TW − removals. Shading closes 68% of the gap to commanded cooling each year. The command tracks excess warming up to your ceiling.</p><p>SAI could alter rainfall and ozone, leaves ocean acidification unresolved and risks rapid warming if interrupted. The game omits regional harms and political feasibility.</p>
+<h3>Two kinds of cooling</h3><p>2010 proxy = +1°C over 1850–1900, rounding the 2001–20 mean. From +1.5°C in 2026 add .004°C/year plus .00045°C per cumulative Gt CO₂. Annual emissions = 24 + 6 × fossil TW − removals. Shading closes 80% of the gap to commanded cooling each year. The command tracks excess warming up to your ceiling.</p><p>SAI could alter rainfall and ozone, leaves ocean acidification unresolved and risks rapid warming if interrupted. The game omits regional harms and political feasibility.</p>
 <a href="https://www.ipcc.ch/report/ar6/syr/downloads/report/IPCC_AR6_SYR_FullVolume.pdf" target="_blank">IPCC ↗</a><a href="https://www.unep.org/en/ocs/Solar-radiation-modification" target="_blank">UNEP on SAI ↗</a>
-<h3>Lives & biodiversity</h3><p>Illustrative deaths/TWh from accidents and pollution in slider order are 0.03, 0.03, 0.5 and 14, using stylized technology blends. Multiply by 8,760 TWh per TW-year. This omits energy poverty, climate deaths and SAI health effects. Even shutting down the grid earns safety points but fails the mission.</p><p>¹Species-equivalents/year = 18 × a lagged difference in squared warming versus the frozen grid, closing 12% of the gap per year. Invented for play. No scientific conversion to species counts is implied.</p>
+<h3>The counterfactual</h3><p>Business as usual (BAU) keeps 2026 shares, adds 2% output per year and has no SAI or DAC. Every scenario triggers reef decline after three consecutive years ≥1.55°C and thaw after three ≥1.8°C. Thaw adds 1 Gt CO₂ per year thereafter. Fictional triggers illustrate persistence, not predicted dates or universal thresholds.</p>
+<a href="https://doi.org/10.1126/science.abn7950" target="_blank">Tipping science ↗</a>
+<h3>Lives saved</h3><p>BAU deaths minus scenario deaths. Power-sector deaths per TWh in slider order are 0.03, 0.03, 0.5 and 14, illustrative blends for accidents and pollution. Multiply by 8,760 TWh per TW-year. Heat deaths start from a rounded historical reference of 546,000/year and scale with population and exp(0.45 × (warming − 1.1)). Shelters reduce them 18%. These multipliers are invented. Omits cold mortality, displacement, SAI harms, outages and overlapping causes.</p>
+<a href="https://discovery.ucl.ac.uk/id/eprint/10218163/1/2025-12-01_2025%20Report%20of%20the%20Lancet%20Countdown_RPS.pdf" target="_blank">Lancet heat reference ↗</a>
+<h3>Species preserved</h3><p>Expected climate-related extinctions avoided during play, not a guarantee of permanent survival. Start with 8 million animal and plant species and assume 10 annual losses per million at 1.5°C. Move 15% each year toward the squared temperature ratio × 80. Reef decline adds up to 40% over ten years. Protection cuts 35%, flooding adds 25%. The rate, timing and effects are speculative gameplay assumptions. No study estimates these annual counts or benefits of SAI.</p>
+<a href="https://www.ipbes.net/news/Media-Release-Global-Assessment" target="_blank">IPBES ↗</a><a href="https://pubmed.ncbi.nlm.nih.gov/39636977/" target="_blank">Urban 2024 ↗</a>
+<h3>Cooling economics</h3><p>Make Sunsets scenario supplied by the creator. A 0.50°C command costs $10B every year. Later warming requires a higher command. The automatic controller stops at the selected ceiling. A complete 0.50°C response from today’s modeled +1.50°C would reach +1°C if underlying warming stood still. DAC draws an assumed 2 MWh per tonne of CO₂. No removal credit is sold in the game.</p>
+<a href="https://onlinelibrary.wiley.com/doi/abs/10.1111/ecaf.70054" target="_blank">DAC critique ↗</a>
 <a href="https://ourworldindata.org/safest-sources-of-energy" target="_blank">Energy safety data ↗</a>
-<h3>Annual dollars</h3><p>Assume $85, 55, 70 and 80/MWh respectively plus $58/MWh for variable output above firm clean generation. Add $160/t removal, $110B per degree of SAI capacity and event charges. Simplified annualized costs exclude damages.</p>`);
+<h3>Annual dollars</h3><p>Assume $85, 55, 70 and 80/MWh respectively plus $58/MWh for variable output above firm clean generation. Add $160/t removal, $10B/yr per 0.5°C of commanded SAI cooling (Make Sunsets scenario supplied by the creator) and event charges. Simplified annualized costs exclude damages.</p>`);
 function actions(){show('Outside the game',`<h3>1 / Email your representatives</h3><p>Find a contact, then customize this draft.</p><a target="_blank" href="https://www.usa.gov/elected-officials">Find US officials ↗</a><a href="mailto:?subject=Reliable%20clean%20electricity&body=Please%20support%20faster%20grid%20connections%2C%20clean%20firm%20power%20and%20independent%20climate%20research.%20What%20projects%20in%20our%20district%20need%20help%20getting%20connected%3F">Draft email</a>
 <h3>2 / Buy cooling credits</h3><p>Make Sunsets sells experimental solar cooling. Its cofounder created this game and benefits financially. Effects are uncertain. Credits do not remove CO₂.</p><a target="_blank" href="https://makesunsets.com/">Make Sunsets ↗</a>
 <h3>3 / Electrify home</h3><p>Plan your next heat pump or induction stove before the old appliance fails.</p><a target="_blank" href="https://www.rewiringamerica.org/">Rewiring America ↗</a>
 <h3>4 / Back clean power policy</h3><a target="_blank" href="https://www.catf.us/">Support Clean Air Task Force ↗</a>`)}
 $('action').onclick=actions;
+// Perspective highway. Distance controls road width, height and sprite scale.
+let route=null,driving=false,lane=1,position=1,clock=0,previous=0,trace='',hitAt=-5,grabAt=-5,noise,muted=true;
+const road=$('road'),pen=road.getContext('2d');
+function fx(low=false){
+ if(muted||!window.AudioContext)return;
+ noise??=new AudioContext();let osc=noise.createOscillator(),gain=noise.createGain(),t=noise.currentTime;
+ osc.type=low?'sawtooth':'square';osc.frequency.setValueAtTime(low?110:530,t);osc.frequency.exponentialRampToValueAtTime(low?23:1350,t+.13);gain.gain.setValueAtTime(.044,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.19);osc.connect(gain).connect(noise.destination);osc.start();osc.stop(t+.2)
+}
+function steer(v){if(driving)lane=max(0,min(2,lane+v))}
+document.addEventListener('keydown',e=>{
+ if(!driving||$('modal').open)return;
+ if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)){e.preventDefault();if(!e.repeat)steer(['ArrowLeft','a','A'].includes(e.key)?-1:1)}
+ if(e.key==='Escape')pauseDrive()
+});
+road.onpointerdown=e=>{if(!driving)return;let x=(e.clientX-road.getBoundingClientRect().left)/road.clientWidth;lane=min(2,Math.floor(x*3))};
+$('left').onclick=()=>steer(-1);$('right').onclick=()=>steer(1);
+$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';fx()};
+function pauseDrive(){show('Pull over','<p>Hit the gold cargo. Dodge patrols. Use ← → or tap a lane.</p><button class="gold" id="resume">Back to the chase</button><button id="quit">Abandon cargo</button>');$('resume').onclick=()=>$('modal').close();$('quit').onclick=()=>{$('modal').close();trace='';endDrive()}}
+$('brake').onclick=pauseDrive;
+function startDrive(){
+ if(driving||route!==null)return;
+ driving=true;clock=0;hitAt=grabAt=-5;position=lane=1;trace='';previous=performance.now();fx();
+ document.body.classList.add('racing');$('roadwrap').scrollIntoView({block:'center'});$('road').focus({preventScroll:true})
+}
+function endDrive(){
+ driving=false;route=trace;document.body.classList.remove('racing');document.body.classList.remove('intro');storyUI();
+ let r=perform(S.i,trace,seedKey);
+ $('radio').textContent=(r.busted?'BUSTED. Your mugshot is polling better than you. +2 heat, −2 Street. ':r.loot>=9?'CLEAN GETAWAY. They’re still chasing your decoy. ':'You lost the tail. And a mirror. ')+r.loot+' crates · +'+r.bonus+' clout';
+ $('radio').scrollIntoView({block:'nearest'})
+}
+function highway(now){
+ requestAnimationFrame(highway);
+ if(!storyOn||(!driving&&!document.body.classList.contains('intro'))||document.hidden){previous=now;return}
+ let dt=min(.055,(now-previous)/1000);previous=now;
+ if(driving&&!$('modal').open){
+  clock+=dt;position+=Math.sign(lane-position)*min(abs(lane-position),dt*8);
+  let spacing=.94-S.i*.042;
+  if(clock>=1.85+trace.length*spacing&&trace.length<12){
+   let j=trace.length,L=Math.round(position),[g,b]=course(S.i,j,seedKey);trace+=L;
+   if(L===b){hitAt=clock;fx(true)}if(L===g){grabAt=clock;fx()}
+  }
+  if(clock>2.5+11*spacing){endDrive();return}
+ }
+ const W=road.clientWidth,H=road.clientHeight,D=min(2,devicePixelRatio),g=pen;
+ if(!W||!H)return;
+ if(road.width!==Math.round(W*D)||road.height!==Math.round(H*D)){road.width=Math.round(W*D);road.height=Math.round(H*D)}
+ g.setTransform(D,0,0,D,0,0);
+ let t=driving?clock:auto?now*.001:1,Y=.39*H,pace=.94-S.i*.042;
+ function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+ function shape(c,...p){g.fillStyle=c;g.beginPath();p.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()}
+ function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
+ function type(txt,x,y,size,c){g.font='italic 1000 '+size+'px system-ui';g.textAlign='center';g.fillStyle=c;g.fillText(txt,x,y)}
+ let grad=g.createLinearGradient(0,0,0,Y);grad.addColorStop(0,'#4521a8');grad.addColorStop(.52,'#ff447d');grad.addColorStop(1,'#ffaf52');rect(0,0,W,H,grad);
+ let sun=H*.185;dot(W*.53,Y*.69,sun,'#ffeb7c');for(let k=0;k<7;k++)rect(W*.53-sun,Y*.69+k*10,sun*2,2+k*.67,'#ff8258');
+ for(let i=0;i<48;i++){
+  let x=i*W/48,h=(.05+.25*abs(sin(i*97)))*H*min(1,abs(i-25)*.116),y=Y-h;
+  rect(x,y,W/44,h+2,i%3?'#28144c':'#582062');if(i%4===0)rect(x,y,W/44,3,'#ff70b3');
+  for(let j=7;j<h;j+=10)if(sin(i*j)>0)rect(x+2,y+j,W/68,2,i%3?'#f77bb1':'#fede71')
+ }
+ let horizon=p=>W/2+sin(t*.75)*W*.07*(1-p)**2,at=p=>Y+H*.44*p,roadX=(p,l)=>horizon(p)+l*(.016+.292*p)*W;
+ rect(0,Y,W,H-Y,'#270f47');
+ for(let j=0;j<100;j++){
+  let p=j/70,q=(j+1)/70,alt=Math.floor(2/(p+.02)+t*8)%2;
+  for(let [a,b,c] of [[-1.56,1.56,alt?'#262042':'#2e2248'],[-1.59,-1.52,alt?'#ff4896':'#ffdfa1'],[1.52,1.59,alt?'#ff4896':'#ffdfa1'],...alt?[[-.51,-.49,'#ece4da'],[.49,.51,'#ece4da']]:[]])shape(c,[roadX(p,a),at(p)],[roadX(p,b),at(p)],[roadX(q,b),at(q)+1],[roadX(q,a),at(q)+1])
+ }
+ for(let j=19;j>=0;j--){
+  let p=.29/(.2+j*.21-(t*.56%.21)),y=at(p),h=p*H*.65;
+  for(let dir of [-1,1]){
+   let x=roadX(p,dir*1.84);g.save();g.translate(x,y);g.scale(dir,1);
+   shape('#170f36',[-h*.028,0],[h*.036,0],[h*.12,-h],[h*.09,-h]);
+   for(let k=-3;k<=3;k++){let a=k*.64;shape('#170f36',[h*.1,-h],[h*(.1+sin(a)*.29),-h*(1+.29*cos(a))],[h*(.1+sin(a)*.51),-h*(.87+cos(a)*.34)],[h*(.1+sin(a)*.19),-h*(.98+cos(a)*.19)])}
+   rect(-h*.13,-h*.48,h*.045,h*.48,'#72ffef');g.restore()
+  }
+ }
+ function car(x,y,w,c,police){
+  g.save();g.translate(x,y);g.scale(w/100,w/100);
+  rect(-52,-13,104,23,'#170d2a');rect(-45,-8,90,6,'#29ffff');
+  shape(c,[-50,-6],[-53,-31],[-38,-40],[-29,-57],[29,-57],[38,-40],[53,-31],[50,-6]);
+  shape('#231843',[-35,-39],[-26,-53],[26,-53],[35,-39]);rect(-50,-30,100,12,'#290d39');rect(-46,-28,31,7,'#ff325b');rect(15,-28,31,7,'#ff325b');rect(-10,-17,20,8,'#fff6ce');rect(-46,-36,92,3,'#fff5c5');
+  if(police){rect(-22,-63,22,7,sin(22*t)>0?'#ff234e':'#6c1d46');rect(0,-63,22,7,sin(22*t)<0?'#33ebff':'#3538aa')}
+  else{rect(-55,-44,110,5,'#180c36');for(let d of [-1,1])shape('#ff9937',[d*33,-4],[d*26,-4],[d*30,10+rand()*16])}
+  g.restore()
+ }
+ for(let j=11;j>=trace.length;j--){
+  let until=1.85+j*pace-(driving?t:1.57);if(until>2.8)continue;
+  let p=1/(1+max(0,until)*2.2),y=at(p),[good,bad]=course(S.i,j,seedKey),w=min(W*.18,H*.34)*p;
+  car(roadX(p,bad-1),y,w,'#d2daee',true);
+  let x=roadX(p,good-1);g.save();g.translate(x,y-w*.32);g.rotate(.785);rect(-w*.23,-w*.23,w*.46,w*.46,'#ffed70');rect(-w*.19,-w*.19,w*.38,w*.38,'#ff9e18');g.restore();type('⚡',x,y-w*.19,w*.35,'#301244')
+ }
+ car(roadX(1,position-1),at(1),min(W*.21,H*.37),'#ff408a',false);
+ if(driving){
+  let r=perform(S.i,trace,seedKey);rect(0,0,W,38,'#110f27dd');type('⚡ '+r.loot+' / 12     •     HITS '+r.hits+'/3     •     '+max(0,Math.ceil(2.5+11*pace-clock))+'s',W/2,26,16,'#fff9d7');
+  if(clock-hitAt<.26){rect(0,0,W,H,'#ff314e55');type('BUST!',W*.5,H*.36,39,'#fff')}
+  else if(clock-grabAt<.31)type('+1',W*.5,H*.35,42,'#75ffce');
+  else if(clock<1.3)type('GET THE GOLD',W/2,H*.32,min(36,W/14),'#fff9db')
+ }
+}
+let storyOn=false,S,seedKey,serial,opponent=null,historyPath=null,bauMode=false,newsTimer;
+const sign=n=>n>0?'+'+n:String(n),money=n=>'$'+n.toFixed(2)+'T',heading=['The copper run','Jet fuel joyride','Concrete cowboy','Last truck to paradise','Suckers on the freeway','Treaty or treason','Frog smuggler','Exit strategy'];
+function count(v){return Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(2)+'M':Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1)+'k':fmt(abs(v))}
+function impact(d){
+ return [['⚡ kW / person',d.power.toFixed(2),'Goal ≥ 1.50',d.power>=1.5],['◉ Warming','+'+d.temp.toFixed(2)+'°','Goal 1 ± .05°C',abs(d.temp-1)<=.05],[d.lives<-.5?'Extra deaths':'Lives saved',count(d.lives),'vs BAU / yr',d.lives>=-.5],[d.species<-.5?'Species lost':'Species preserved',count(d.species),'vs BAU / yr',d.species>=-.5]].map(([l,v,t,good])=>'<article><small>'+l+'</small><div class="num" style="color:'+(good?'var(--mint)':'#ff997e')+'">'+v+'</div><div>'+t+'</div></article>').join('')
+}
+function stopNews(){clearInterval(newsTimer);bauMode=false}
+function campaign(key=Math.floor(Math.random()*1296),intro=true){
+ stopNews();stop();$('modal').close();S=startStory();seedKey=key;serial=key.toString(36).padStart(2,'0');route=null;driving=false;storyOn=true;
+ document.body.className='shift'+(intro?' intro':'');$('switch').textContent='Sandbox';storyUI()
+}
+function sandbox(){
+ stopNews();storyOn=false;driving=false;historyPath=null;document.body.className='';$('switch').textContent='Night Shift';loadPlan(initial);
+}
+$('switch').onclick=()=>{if(storyOn)sandbox();else campaign()};
+$('fresh').onclick=()=>{opponent=null;campaign()};
+$('bau').onclick=()=>business();
+$('guide').onclick=()=>show('Stay out of prison',`<p>Eight rounds. Choose one deal per round. Grid, Street and Reef are your coalition. Hit zero with any faction or collect five heat and you’re out.</p><p>Clout buys deals. Get one each round, one extra for Grid ≥8 and one for hitting both targets at round end. Missed years after 2029 cost up to three Street per round. Over 45 Gt CO₂ at round end costs one Reef.</p><p>Drive once per round for extra clout. Tap a lane or use A/D or arrows. Every three gold crates earn one clout. Three patrol hits cost two Street and add two heat. Skip the ride to lose one heat. Dirty deals add heat. Scandals resolve with the deal.</p><p>Give everyone 1.5 kW and hold +1°C ±0.05 every year from 2030 through 2050. Scores reward years held, lives saved, species preserved, coalition support and driving. Expensive grids and crashes cost points. A perfect term earns 2,500 extra.</p><button id="details">Model & sources</button>`);
+$('guide').addEventListener('click',()=>$('details').onclick=$('math').onclick);
+function summary(t){
+ return '<b>'+count(t.lives)+(t.lives<-.5?' extra deaths':' lives saved')+' · '+count(t.species)+(t.species<-.5?' more extinctions':' species preserved')+'</b> vs business as usual'
+}
+function storyUI(){
+ let i=S.i,t=totals(S),y=dates[i],last=S.log.at(-1),r=perform(i,route||'',seedKey),cash=S.cash+r.bonus;
+ historyPath=S.years;rows=simulate(initial,[],1,S.years);scene=rows[y-2026];result=t;
+ $('year').textContent=y;$('mode').textContent='★ '+fmt(t.points)+' pts';$('metrics').innerHTML=impact(scene);
+ $('cabinet').innerHTML='<div class="row">'+S.rep.map((v,j)=>'<div class="meter"><small>'+campaignNames[j]+' '+max(0,v)+'</small><i style="background:linear-gradient(90deg,'+(v<3?'#ff4877':'#69fad6')+' '+max(0,v)*10+'%,#38274d 0)"></i></div>').join('')+'<b>'+cash+' clout</b><b style="color:#ff7da3">Heat '+S.heat+'/5</b></div><div id="ledger">'+money(scene.cost)+'/yr · SAI $'+scene.sai.toFixed(1)+'B/yr · '+scene.co2.toFixed(1)+' Gt CO₂/yr</div>';
+ $('radio').innerHTML=last?'<b>'+last.card+'</b> · '+(last.missed?last.missed+' years off target. Street takes a hit.':i>=4?'Both targets held this round.':'Construction underway.')+'<br>'+summary(t):'KILL FM 99.1  //  Today’s blackout is sponsored by the people selling you candles.';
+ let desk=$('desk');
+ if(S.end){
+  let fired=S.end!=='Final edition',win=!fired&&t.held===21;
+  let quotes={'Grid strike':'The linemen pull the plug during your resignation speech.','Palace eviction':'The crowd turns your presidential suite into affordable housing.','Island revolt':'The island bloc tows your office out to sea.','Indicted':'Your lawyer has requested a better lawyer.'};
+  desk.innerHTML='<small>'+y+' / THE DAILY DAMAGE</small><h2>'+(fired?S.end:win?'You beautiful bastard.':'Planet survives. Career doesn’t.')+'</h2><p class="headline">'+(quotes[S.end]||(win?'Nine billion people can finally argue online at the same time.':'You missed '+(21-t.held)+' years. Your statue is already a public toilet.'))+'</p><h2>★ '+fmt(t.points)+'</h2><p>'+t.held+'/21 years held. '+summary(t)+'.</p><p>'+(opponent!==null?'Rival '+fmt(opponent)+' · '+(t.points>opponent?'Beaten!':'Try again.'):'')+'</p><button class="go" id="table">Global ranks ↗</button><div class="row"><button id="again">Retry seed</button><button id="newkey">New chaos</button><button id="blast">Share</button></div><p>'+S.log.map((l,j)=>dates[j]+' · '+l.card).join('<br>')+'</p>';
+  $('table').onclick=leaderboard;$('again').onclick=()=>campaign(seedKey,false);$('newkey').onclick=$('fresh').onclick;$('blast').onclick=campaignShare;return
+ }
+ let [title,desc,...cards]=docket(i,S),shock=scandal(S,seedKey);
+ if(document.body.classList.contains('intro')){
+  desk.innerHTML='<small>01 / 08 • BLACKOUT BEACH • 2026</small><h2>Steal the grid.</h2><p class="headline">The casino has power. The maternity ward has candles.</p><p>You have four years to give everyone US-level electricity and cool Earth back to 2010. Then hold until 2050. Your cabinet is corrupt. Your getaway car is double-parked.</p><div class="flash"><b>FIRST JOB / The copper run</b><p>Grab gold transformer crates. Dodge the cops. Every three crates buy one extra clout for your first deal.</p>← → &nbsp; Steer or tap a lane · 13 seconds</div><button class="go" id="ride">▶ Floor it</button><div class="row"><button id="walk">Skip to politics</button><button id="sit">Continue business as usual</button></div>';
+  $('ride').onclick=startDrive;$('walk').onclick=()=>{document.body.classList.remove('intro');storyUI()};$('sit').onclick=business;return
+ }
+ desk.innerHTML='<small>ROUND '+(i+1)+'/8 · '+y+' → '+dates[i+1]+' · SEED '+serial.slice(0,2)+'</small><h2>'+title+'</h2><p>'+desc+'</p><div class="flash"><b>BREAKING / </b>'+shock[0]+' <b>'+shock[1]+'</b></div>'+(route===null?'<button class="gold" id="ride">▶ '+heading[i]+' · earn clout</button>':'<small>Ride over · '+r.loot+' cargo · '+r.hits+' hits · +'+r.bonus+' clout</small>')+'<p>Pick one deal. Keep all three factions above zero.</p>'+cards.map((c,j)=>{
+  const test=structuredClone(S),legal=round(test,j,route||'',seedKey),d=legal?test.log.at(-1).span.at(-1):null;
+  return '<button class="job" id="deal'+j+'" '+(legal?'':'disabled')+'><span class="row"><strong>'+c.title+'</strong><em>'+c.cost+' clout</em></span><span class="desc">'+c.quote+'</span><small>'+c.rep.map((x,k)=>x?campaignNames[k]+' '+sign(x):'').filter(Boolean).join(' · ')+(['oil','rent','moon'].includes(c.special)?' · Heat +1':'')+'</small>'+(d?'<br><em>'+dates[i+1]+' → '+d.power.toFixed(2)+' kW/p · +'+d.temp.toFixed(2)+'°C'+(test.end&&test.end!=='Final edition'?' · ⚠ OUSTER':'')+'</em>':'')+'</button>'
+ }).join('');
+ if($('ride'))$('ride').onclick=startDrive;
+ cards.forEach((c,j)=>$('deal'+j).onclick=()=>{
+  if(driving||!round(S,j,route||'',seedKey))return;
+  serial+='abc'[j]+(route||'');route=null;fx();yaw+=.72;
+  storyUI();$('cabinet').scrollIntoView({block:'nearest'});
+  let l=S.log.at(-1),d=l.span.at(-1);
+  if(S.i===4||S.i===6||S.end||l.span.some(v=>v.reefYear===v.y||v.thawYear===v.y)){
+   let tipped=l.span.find(v=>v.reefYear===v.y||v.thawYear===v.y);
+   show(tipped?(tipped.reefYear===tipped.y?'The reef goes quiet':'The freezer door opens'):S.end?'The votes are in':l.missed?'You had one job.':'Lights on. Heat down.','<p>'+(tipped?'A tipping point was crossed. Its effects persist even after cooling.':l.missed?'Your grid or thermostat missed the target.':'The cabinet has survived another news cycle.')+'</p><p>'+d.y+' · '+d.power.toFixed(2)+' kW/person · +'+d.temp.toFixed(2)+'°C<br>'+summary(totals(S))+'</p><button class="gold" id="next">Read tomorrow’s paper →</button>');$('next').onclick=()=>$('modal').close()
+  }
+ })
+}
+function business(){
+ if(driving)return;
+ if(!storyOn)campaign();
+ stopNews();bauMode=true;document.body.className='shift';historyPath=null;rows=baseline.map(d=>({...d,lives:0,species:0}));
+ let idx=0;
+ function tick(){
+  let d=scene=rows[idx],span=rows.slice(1,idx+1),dead=span.reduce((n,x)=>n+x.dead,0),lost=span.reduce((n,x)=>n+x.lost,0);
+  $('year').textContent=d.y;$('mode').textContent='Business as usual';$('metrics').innerHTML=impact(d);$('cabinet').innerHTML='<b>Since 2026 · '+count(dead)+' deaths · '+fmt(lost)+' extinctions</b><p>Modeled heat and power deaths plus climate-related extinctions. This is the comparison run.</p>';
+  $('radio').textContent=d.thawYear?'PERMAFROST THAW / Extra carbon enters the atmosphere.':d.reefYear?'REEF COLLAPSE / Fish stocks are down. Underwater real estate is up.':'THE MARKET WILL FIX IT / Market currently unavailable.';
+  $('desk').innerHTML='<small>THE DO-NOTHING RUN</small><h2>Business as usual</h2><p>Output grows 2% a year with the same energy mix. No new cooling or carbon capture. Both paths face the same tipping rules.</p><p class="headline">'+d.y+' · '+money(d.cost)+'/yr</p><p>'+fmt(d.dead)+' estimated deaths this year<br>'+fmt(d.lost)+' estimated extinctions this year</p><div class="flash">'+(d.reefYear?'✓ '+d.reefYear:'○')+' Reef decline · 3 years at +1.55°C</div><div class="flash">'+(d.thawYear?'✓ '+d.thawYear:'○')+' Abrupt thaw · 3 years at +1.8°C</div><p>Illustrative triggers, timing and losses. Actual tipping thresholds are uncertain.</p><button class="go" id="return">Take the wheel</button><button id="skip">Jump to 2050</button>';
+  $('return').onclick=()=>{stopNews();storyUI()};$('skip').onclick=()=>{idx=24;tick()};if(idx===24)clearInterval(newsTimer)
+ }
+ tick();newsTimer=setInterval(()=>{if(!$('modal').open&&idx<24){idx++;tick()}},380)
+}
+function challenge(str){
+ if(/^[a-z0-9]{2}$/.test(str)){campaign(parseInt(str,36));return true}let state=replay(str);if(!state)return false;
+ $('modal').close();opponent=totals(state).points;campaign(parseInt(str.slice(0,2),36),false);
+ $('radio').textContent='Beat '+fmt(opponent)+' points. Same scandals. Same traffic. Your move.';
+ return true
+}
+function campaignShare(){
+ let url='https://liseman.github.io/ecotechnotopia/#run-'+serial,t=totals(S);
+ if(!S.i){serial=serial.slice(0,2)}
+ let msg='I '+(S.end&&S.end!=='Final edition'?'got thrown out of office':'took over the grid')+' in Ecotechnotopia. '+fmt(t.points)+' points. Same scandals, same cops. Beat me. '+url,q=encodeURIComponent(msg);
+ show('Leak the dossier','<p>This link challenges friends on your seed.</p><textarea readonly id="post"></textarea><button class="gold" id="copyrun">Copy</button><a target="_blank" href="https://x.com/intent/post?text='+q+'">X</a><a target="_blank" href="https://bsky.app/intent/compose?text='+q+'">Bluesky</a><a href="mailto:?body='+q+'">Email</a><button id="poster">Save poster</button>');
+ $('post').value=msg;$('copyrun').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('copyrun').textContent='Copied'}catch{$('post').select()}};
+ $('poster').onclick=()=>{let img=document.createElement('canvas');img.width=1200;img.height=675;let g=img.getContext('2d');g.fillStyle='#210f39';g.fillRect(0,0,1200,675);let c=document.body.classList.contains('intro')?road:canvas;g.drawImage(c,450,0,850,610);g.font='italic 1000 50px system-ui';g.fillStyle='#ffdf54';g.fillText('ECOTECHNOTOPIA',40,95);g.fillStyle='#ff579a';g.fillText('NIGHT SHIFT',40,155);g.fillStyle='#fff4e0';g.font='900 40px system-ui';[fmt(t.points)+' points',t.held+'/21 years held','Seed '+serial.slice(0,2)].forEach((a,i)=>g.fillText(a,40,290+i*65));g.font='bold 22px monospace';g.fillText(url,40,615,1110);let a=document.createElement('a');a.download='night-shift.png';a.href=img.toDataURL();a.click()}
+}
+function rankings(items){
+ const best=new Map();
+ for(let it of items){
+  if(it.state!=='open'||it.pull_request||it.user?.type!=='User'||!/^[-a-z0-9]{1,39}$/i.test(it.user.login))continue;
+  let key=/^NightShift v2 ([a-z0-9]{3,106})$/.exec(it.title)?.[1];
+  if(!key)continue;
+  let st=replay(key);if(!st?.end)continue;
+  let name=it.user.login,a={...totals(st),name,key,id:it.number},b=best.get(name);
+  if(!b||a.points>b.points||a.points===b.points&&a.id<b.id)best.set(name,a)
+ }
+ return [...best.values()].sort((a,b)=>b.points-a.points||a.id-b.id)
+}
+$('share').onclick=()=>storyOn?campaignShare():share();
+
+update();if(location.hash.startsWith('#run-')){if(!challenge(location.hash.slice(5)))campaign()}
+else if(!location.hash||!decode(location.hash.slice(1)))campaign();
+requestAnimationFrame(highway)
 </script></html>
