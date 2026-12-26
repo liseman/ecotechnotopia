@@ -1,23 +1,35 @@
-# Ecotechnotopia
+# Ecotechnotopia • Night Shift
 
-You have four years to give everyone American levels of electricity and turn the thermostat back to 2010. Then you have to keep it there for two decades.
+[Play in the browser](https://liseman.github.io/ecotechnotopia/) · [Astra Games](https://astra-games.ycombinator.com/g/ecotechnotopia-1x0)
 
-Open **index.html** in a modern browser. No network, build, dependencies, tracking, account or installation needed. Static hosts can serve the root as-is. Run **node test.cjs** for simulation checks.
+The casino has power. The maternity ward has candles. You're four years from a global deadline and your getaway car is double-parked.
 
-## Try to beat 9,737
+## The first 13 seconds
 
-Open Share world → Enter code and paste **9,4,2,0,0.75,2,1,1**. Spin the planet, change the mix, scrub to 2050, then run the clock. Can you take the cable hit and still win? Compare a second run with the treaty allowed to expire.
+Hit **Floor it**. Steer with the arrow keys, A/D or tap a lane. Gold cargo buys political clout. Three collisions cost you Street support and add two heat. You can skip the chase and go straight to the cabinet. Turn on sound for pickup and crash effects.
 
-The renderer projects a seeded 3D mesh of 3,132 triangles and local tangent frames into Canvas 2D. It sorts geometry by depth, shades land and sea, animates a satellite, clouds and turbines, and grows cities with delivered electricity. The geography is imaginary. The game state travels in the URL fragment on a web host or via an offline world code. The last two numbers encode event choices. Global ranks reads open GitHub issues across all pages. Anyone can browse. Finish a game and choose Global ranks → Post, then create the prefilled issue under your GitHub account. Your handle and eight moves are public. Close the issue to withdraw from ranking. Closing does not erase the public record. Refresh to see changes.
+## The next 24 years
 
-The game validates canonical replay codes, recalculates points, keeps each account’s best run and breaks ties by earliest issue number. It ignores pull requests, bots, unrelated issues and arbitrary score claims. This is an open strategy challenge, so players can copy or optimize moves. GitHub rate limits and connectivity affect the board only. Maintainers can close spam. The offline game needs no login.
+One deal per round. Protect Grid, Street and Reef support. Zero in any faction means ouster. Five heat means indictment. Watch the deal previews and the seeded scandals. The same seed gives a friend the same patrols and surprises. Take the long view on shipyards and never trust anyone buying naming rights to the sunset.
 
-## What the game assumes
+Hit 1.5 continuous kW per person and +1°C ±0.05°C every year from 2030 through 2050. Or press **Continue business as usual** to watch both tipping events. **Sandbox** is the original freeform six-slider simulator with updated economics.
 
-See **Model & sources** in the game for arithmetic and external references. The win condition is an equally shared 1.5 kW of continuous electricity per person and warming within 0.05°C of +1°C above preindustrial every year from 2030 through 2050. The historical proxy is the 2001–20 mean. The climate trajectory starts in 2026. Fixed grid comparisons use the same population path. Life estimates cover power generation only. The species-risk mechanic is fictional. Neither those figures nor SAI control, lead times, policy shocks or costs should be used as real forecasts. Changing the assumptions changes the winning strategies.
+[Beat the mayor on seed 42](https://liseman.github.io/ecotechnotopia/#run-42acccccaa). 17,087 points without a single getaway. You can do better.
 
-The creator co-founded Make Sunsets, which sells the cooling credits linked from the game. No purchase affects points.
+## Scorekeeping
 
-## Remix prompt
+Campaign points = 400 per target year + 2,500 for a perfect term + 30 per crate + 20 per best streak length each round − 25 per hit + 30 per remaining faction point + cumulative lives saved / 5,000 + 2 per expected species preserved − 5 per trillion spent. Rounded and floored at zero.
 
-See SUBMISSION.md for the creative brief and launch copy. The model, renderer and UI are all in index.html. To change game balance, start with simulate() and evaluate(). Run the tests again after editing.
+Global ranks reads all pages of open public GitHub issues. Finish a run, choose Post, and create the prefilled issue to enter with your public GitHub username. Close the issue to withdraw. Closing does not erase the public record. No login needed to play or browse. Connectivity and GitHub API quotas affect the board. The two modes rank separately. Prior sandbox moves are rescored under current assumptions.
+
+NightShift v2 encodes the seed in two base-36 digits, followed by a/b/c for each choice and optionally 12 lane digits after that choice. Replays determine scores. Only a finished campaign counts. Each handle keeps its best result, with ties broken by earliest issue. This is an open strategy challenge, not cheat-proof. Inputs can be copied or optimized.
+
+## What these numbers mean
+
+Model & sources in the game documents the assumptions and evidence. Business as usual grows 2026 electricity output 2% annually at fixed shares. Both paths share the same illustrative sustained warming triggers for reef decline and thaw. Lives saved compare heat and power deaths only. Species preserved are differences in modeled extinctions through the displayed year. The loss rate, annual timing, tipping effects, temperature response, political events and build speeds are scenario assumptions. The model cannot predict a real intervention’s net impact.
+
+The creator co-founded Make Sunsets. Its requested cost scenario is $10 billion per year for 0.5°C commanded cooling, with proportional cost and no permanent benefit after stopping. Credits are linked separately from gameplay. Buying anything earns zero points.
+
+## Run and remix
+
+Open index.html offline or serve the directory as a static site. No build, dependencies, telemetry or secrets. Run node test.cjs to test the simulation, tipping events, replay parsing, standings and traffic. The 3D globe, perspective highway, procedural effects, policy deck and simulation are embedded. See SUBMISSION.md for the prompt and demo.
