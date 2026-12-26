@@ -59,8 +59,9 @@ body.shift:before{background:radial-gradient(ellipse at 30% 32%,#46267b,transpar
 #desk .headline{font-size:21px;color:#ffdd75;font-weight:900}
 @media(max-width:960px){.shift main{grid-template-columns:1fr}.shift #stage{height:260px;min-height:0}#roadwrap{height:40vh;min-height:285px}#dispatch{padding:5px 0}#desk{padding:14px}#tape{margin:6px 0;font-size:12px}header{flex-wrap:wrap}.shift article .num{font-size:16px}#cabinet{padding:8px}#cabinet b{font-size:13px}.shift #metrics{margin:5px 0}#desk p{margin:6px 0}.shift #report button{padding:6px}#desk h2{font-size:26px}}
 @media(max-width:550px){header button{font-size:11px;padding:7px 4px}#dispatch button{font-size:11px}#dispatch{gap:3px}.shift article small{font-size:9px}#cabinet .row{gap:5px}.shift #stage{height:210px}#desk .job{font-size:13px}#desk .job strong{font-size:15px}.racing #roadwrap{height:61vh}}
+.decks{display:flex;gap:4px;margin-right:auto}#music{font-size:13px;color:#ffdd84;padding:7px}#sound{background:linear-gradient(to right,#63ffcc var(--level,0%),transparent 0) left bottom/100% 3px no-repeat,#ffffff10;min-width:75px;color:#72ffd9;padding:7px 10px;font-size:13px}#sound:focus-visible{outline:3px solid #ffe565}@media(max-width:550px){.decks{margin:0}#sound,#music{margin:0;min-width:46px;font-size:11px;padding:6px 4px}header h1{font-size:clamp(19px,6vw,26px)}}
 </style>
-<header><h1><span>Eco</span>technotopia</h1><nav><button id="switch">Sandbox</button><button id="rank">★ Global ranks</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
+<header><h1><span>Eco</span>technotopia</h1><div class="decks"><button id="music" title="Toggle music">♫ Music</button><button id="sound">Vol On</button></div><nav><button id="switch">Sandbox</button><button id="rank">★ Global ranks</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
 <main><section>
 <div id="roadwrap"><canvas id="road" tabindex="0" aria-label="Sunset highway. Tap a lane or steer with arrow keys."></canvas><div id="introtext"><b>NIGHT SHIFT</b><small>8 deals • 1 planet • zero immunity</small></div><div id="steering"><button id="left">◀</button><button id="brake">Ⅱ</button><button id="right">▶</button></div></div>
 <div id="cabinet"></div><div id="stage"><canvas id="world" aria-label="Drag to spin your planet"></canvas>
@@ -69,7 +70,7 @@ body.shift:before{background:radial-gradient(ellipse at 30% 32%,#46267b,transpar
 <div id="orbit"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="spin" aria-label="Toggle rotation">Ⅱ</button></div><div id="hint">Drag to spin · Tap a city for news</div></div>
 <div id="tape"><span id="radio"></span></div><div id="time"><div class="row"><b>2026</b><small id="status"></small><b>2050</b></div><input aria-label="Forecast year" id="timeline" type="range" min="2026" max="2050" value="2030"></div>
 <div id="metrics"></div>
-<div id="report" class="row"><small>Estimates vs business as usual</small><button id="data">Impacts ↗</button></div><div id="dispatch" class="row"><button id="guide">Rules</button><button id="bau">Business as usual</button><button id="sound">Sound off</button><button id="fresh">New run</button></div></section><div id="desk"></div>
+<div id="report" class="row"><small>Estimates vs business as usual</small><button id="data">Impacts ↗</button></div><div id="dispatch" class="row"><button id="guide">Rules</button><button id="bau">Business as usual</button><button id="fresh">New run</button></div></section><div id="desk"></div>
 <aside id="classic"><div class="row"><h2>Mission 2030</h2><button id="reset">↺ Reset</button></div>
 <p>Give everyone US-level electricity. Bring Earth back to 2010 temperatures. <b>Hold both through 2050.</b></p>
 <div id="sliders"></div><div class="group row"><b>Annual bill</b><b id="bill"></b></div>
@@ -352,7 +353,7 @@ function spin(){ $('spin').textContent=auto?'Ⅱ':'▶' }spin();$('spin').onclic
 let mix=initial.slice(),events=[],rows,result,running=false,timer,rival=null;
 const units=[' TW',' TW',' TW',' TW','°C',' Gt/y'],fmt=v=>Math.round(v).toLocaleString('en-US'),signed=v=>(v<-.05?'−':v>.05?'+':'')+(abs(v)>=1000?(abs(v)/1000).toFixed(1)+'k':abs(v).toFixed(1));
 function paint(el){el.style.setProperty('--p',100*(+el.value- +el.min)/(el.max-el.min)+'%')}
-function show(title,body){$('content').innerHTML='<h2>'+title+'</h2>'+body;$('modal').showModal()}
+function show(title,body){if(driving){mixBus?.rest();mixBus?.level(volume*.25)}$('content').innerHTML='<h2>'+title+'</h2>'+body;$('modal').showModal()}
 $('close').onclick=()=>$('modal').close();
 let inputs=names.map((name,i)=>{
  $('sliders').insertAdjacentHTML('beforeend',(i===0||i===4?'<div class="group row"><small>'+(i?'Cooling':'Average electricity')+'</small><small>2030 plan</small></div>':'')+'<label><span class="row"><span><i class="dot" style="background:'+colors[i]+'"></i>'+name+'</span><output id="o'+i+'"></output></span><input type="range" aria-label="'+name+'" id="s'+i+'" min="0" max="'+limits[i]+'" step="'+(i===4?.01:.01)+'" style="--c:'+colors[i]+'"></label>');
@@ -380,6 +381,7 @@ let plans=[['Atomic beach party',[9,4,2,0,.9,0]],['Always sunny',[0,11,5,0,.9,0]
 $('preset').onclick=()=>{show('Steal a blueprint','<p>Pick a starting grid. Then beat it on cost and lives.</p>'+plans.map(([n],i)=>'<button id="p'+i+'">'+n+'</button>').join(''));plans.forEach((p,i)=>$('p'+i).onclick=()=>loadPlan(p[1]))};
 function stop(){clearInterval(timer);running=false;for(let el of [...inputs,$('timeline'),$('dice'),$('preset')])el.disabled=false;$('go').textContent='▶ Run my world';$('mode').textContent='Projection'}
 function fork(i){
+ cue('dispatch');
  let options=i?['The sky goes on strike','The cooling treaty expires in 2036. Renewal pays for monitoring, governance and a backup fleet. Walk away and SAI pauses for three years. Watch for rebound.','Renew · +$12B/yr','Let it lapse']:['The great copper caper','A cable shortage hits in 2029. Guarantee grid connections or permanently lose 24% of wind + solar and 10% of nuclear output.','Buy cables · +$420B/yr','Take the hit'];
  show(options[0],'<p>'+options[1]+'</p><button class="gold" id="safe">'+options[2]+'</button><button id="risk">'+options[3]+'</button>');
  $('modal').onclose=()=>{ $('modal').onclose=null;if(events.length===i){stop();draw()} };
@@ -387,14 +389,14 @@ function fork(i){
 }
 function finish(){
  stop();draw();let {win,points,held,badges}=result;
- if(win)confetti=Array.from({length:180},()=>({x:(rand()-.5)*canvas.clientWidth,y:-canvas.clientHeight*(.5+rand()),v:180+rand()*220,c:colors[Math.floor(rand()*6)]}));
+ cue(win?'win':'lose');if(win)confetti=Array.from({length:180},()=>({x:(rand()-.5)*canvas.clientWidth,y:-canvas.clientHeight*(.5+rand()),v:180+rand()*220,c:colors[Math.floor(rand()*6)]}));
  let miss=rows.slice(4).find(d=>!d.ok);
  show(win?'You did it, Earthling!':'Almost a planet','<p><b>★ '+fmt(points)+' points · '+held+'/21 years held</b></p>'+(rival!==null?'<p>Rival score '+fmt(rival)+' · '+(points>rival?'You beat it!':'Try another build.')+'</p>':'')+'<p>'+(win?'Every person gets a US-sized slice of the grid through 2050. Try winning without the cable bailout.':'First miss in '+miss.y+'. '+(miss.power<1.5?'More generation needed.':'Check your cooling ceiling and treaty.'))+'</p><p>'+badges.join(' · ')+'</p><button id="publish" class="gold">Global ranks · Post score</button><button id="challenge">Challenge a friend</button><button id="retry">Remix</button><button id="act">Take action</button>');
  $('publish').onclick=leaderboard;$('challenge').onclick=share;$('retry').onclick=()=>loadPlan(mix);$('act').onclick=actions
 }
 $('go').onclick=()=>{
  if(running){stop();draw();return}
- events=[];running=true;$('timeline').value=2026;update();$('go').textContent='■ Stop run';
+ cue('launch');events=[];running=true;$('timeline').value=2026;update();$('go').textContent='■ Stop run';
  for(let el of [...inputs,$('timeline'),$('dice'),$('preset')])el.disabled=true;
  $('stage').scrollIntoView({block:'nearest',behavior:'smooth'});
  timer=setInterval(()=>{if($('modal').open)return;let y=+$('timeline').value;
@@ -487,32 +489,236 @@ function actions(){show('Outside the game',`<h3>1 / Email your representatives</
 <h3>4 / Back clean power policy</h3><a target="_blank" href="https://www.catf.us/">Support Clean Air Task Force ↗</a>`)}
 $('action').onclick=actions;
 // Perspective highway. Distance controls road width, height and sprite scale.
-let route=null,driving=false,lane=1,position=1,clock=0,previous=0,trace='',hitAt=-5,grabAt=-5,noise,muted=true;
+let route=null,driving=false,lane=1,position=1,clock=0,previous=0,trace='',hitAt=-5,grabAt=-5;
 const road=$('road'),pen=road.getContext('2d');
-function fx(low=false){
- if(muted||!window.AudioContext)return;
- noise??=new AudioContext();let osc=noise.createOscillator(),gain=noise.createGain(),t=noise.currentTime;
- osc.type=low?'sawtooth':'square';osc.frequency.setValueAtTime(low?110:530,t);osc.frequency.exponentialRampToValueAtTime(low?23:1350,t+.13);gain.gain.setValueAtTime(.044,t);gain.gain.exponentialRampToValueAtTime(.0001,t+.19);osc.connect(gain).connect(noise.destination);osc.start();osc.stop(t+.2)
+// KILL FM • reactive effects, all clocks in audio seconds.
+// No network, no autoplay. Sound is armed on the first intentional action.
+// KILL FM live sequencer • 158 BPM breakbeat, half-time in the cabinet.
+// Each bar follows the current scene. Only the next 105 ms are scheduled.
+function sequencer(ac,out,buffer){
+ const bus=ac.createGain(),echo=ac.createDelay(),feedback=ac.createGain(),dark=ac.createBiquadFilter();
+ const step=60/158/4;
+ echo.delayTime.value=step*3;feedback.gain.value=.27;dark.frequency.value=2600;
+ echo.connect(dark);dark.connect(feedback);feedback.connect(echo);feedback.connect(bus);bus.connect(out);
+ let cursor=0,next=ac.currentTime+.04,previousScene='',enabled=true;
+ const roots=[32,32,35,30,32,27,30,35],lead=[0,7,12,15,14,7,10,3,7,12,19,15,10,8,7,3];
+ function hit(t,duration,amp,hz,end,wave,cutoff,pan=0,send=0){
+  const src=wave==='dust'?ac.createBufferSource():ac.createOscillator(),env=ac.createGain(),f=ac.createBiquadFilter();
+  if(wave==='dust'){src.buffer=buffer;f.type='highpass'}
+  else{src.type=wave;src.frequency.setValueAtTime(hz,t);if(end)src.frequency.exponentialRampToValueAtTime(end,t+duration*.68)}
+  f.frequency.setValueAtTime(cutoff,t);
+  if(wave==='sawtooth'){f.Q.value=2.6;f.frequency.exponentialRampToValueAtTime(Math.max(130,cutoff*.19),t+duration*.8)}
+  env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(amp,t+.004);
+  env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  src.connect(f);f.connect(env);
+  if(pan){const p=ac.createStereoPanner();p.pan.value=pan;env.connect(p);p.connect(bus)}else env.connect(bus);
+  if(send){const wet=ac.createGain();wet.gain.value=send;env.connect(wet);wet.connect(echo)}
+  if(wave==='dust')src.start(t,Math.random());else src.start(t);src.stop(t+duration+.01)
+ }
+ function tick(){
+  if(!enabled||ac.state!=='running'||document.hidden)return;
+  const fast=driving&&!$('modal').open;
+  const state=fast?'race':bauMode?'collapse':storyOn&&S?.end?'credits':running?'race':'cabinet';
+  const chase=state==='race',danger=state==='collapse'||(storyOn&&S?.heat>=3);
+  if(state!==previousScene){
+   previousScene=state;
+   if(chase){cursor=Math.ceil(cursor/16)*16;next=ac.currentTime+.035}
+  }
+  bus.gain.setTargetAtTime($('modal').open?.19:chase?.68:.49,ac.currentTime,.05);
+  if(next<ac.currentTime)next=ac.currentTime+.025;
+  while(next<ac.currentTime+.105){
+   const i=cursor%16,bar=Math.floor(cursor/16)%8,t=next+(i%2?.009:0);
+   const root=roots[bar]-(danger?2:0),freq=n=>440*2**((root+n-69)/12);
+   const accent=bar%2===1;
+   const kick=chase?(accent?[0,3,7,10,14]:[0,6,10,11]).includes(i):[0,6,11].includes(i);
+   const snare=chase?(i===4||i===12):i===8;
+   if(kick){
+    hit(t,.33,.62,155,36,'sine',1800);
+    hit(t,.047,.23,800,92,'triangle',2400)
+   }
+   if(snare){
+    hit(t,.22,.33,223,137,'triangle',1700);
+    hit(t,.225,.38,0,0,'dust',1150,-.08);
+    hit(t+.018,.15,.21,0,0,'dust',2200,.21,.16)
+   }
+   if(i%2===0||chase||danger){
+    const open=i===14||i===6;
+    hit(t,open?.18:.055,open?.115:i%2?.046:.084,0,0,'dust',6500,i%4?.35:-.35)
+   }
+   if(bar===7&&i>=13)hit(t,.13,.15,232-i*5,90,'triangle',1600);
+   const notes=chase?[0,2,3,6,7,9,10,13,15]:[0,3,6,10,14];
+   if(notes.includes(i)){
+    const high=i===3||i===9||i===15,b=freq(high?12:i===7?-2:i===14&&accent?7:0);
+    hit(t+.012,high?.22:.43,.38,b,b*.99,'sine',500);
+    hit(t+.014,high?.21:.39,.14,b*2,b*2.008,'sawtooth',chase?1270:480,-.08)
+   }
+   if(i===0||i===10&&accent){
+    for(const [k,v] of [12,19,27].entries())hit(t+.016*k,.89,.068,freq(v),freq(v)*1.006,'sawtooth',chase?1600:760,k*.53-.53,.34)
+   }
+   if((chase||bar>=4)&&[1,5,8,11,14].includes(i)){
+    const f=freq(lead[(i+bar*3)%16]+24);
+    hit(t,.24,.077,f,f*.995,'triangle',3600,.39,.76);
+    if(chase)hit(t,.18,.043,f*1.007,0,'sawtooth',3500,-.45,.43)
+   }
+   next+=step;cursor++
+  }
+ }
+ return {tick,set(v){enabled=v;bus.gain.setTargetAtTime(v?.46:0,ac.currentTime,.025);if(v)next=ac.currentTime+.05}}
 }
-function steer(v){if(driving)lane=max(0,min(2,lane+v))}
+function makeMixer(ac){
+ const master=ac.createGain(),guard=ac.createDynamicsCompressor();
+ guard.threshold.value=-15;guard.knee.value=9;guard.ratio.value=7;
+ guard.attack.value=.003;guard.release.value=.14;
+ master.gain.value=0;master.connect(guard);guard.connect(ac.destination);
+ const meter=ac.createAnalyser();meter.fftSize=256;guard.connect(meter);const wave=new Float32Array(256);
+ const hiss=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),data=hiss.getChannelData(0);
+ for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ const ramp=(p,v,dt)=>p.setTargetAtTime(v,ac.currentTime,dt);
+ function voice(src,out,level,duration,pan,delay,attack){
+  const t=ac.currentTime+delay,env=ac.createGain(),p=ac.createStereoPanner();
+  src.connect(env);env.connect(p);p.connect(out);
+  p.pan.setValueAtTime(pan,t);
+  env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(level,t+attack);
+  env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  src.start(t);src.stop(t+duration+.02);return p
+ }
+ function pitch(from,to,dur,vol,type='sine',pan=0,delay=0,attack=.005){
+  const src=ac.createOscillator(),t=ac.currentTime+delay;
+  src.type=type;src.frequency.setValueAtTime(from,t);src.frequency.exponentialRampToValueAtTime(to,t+dur*.82);
+  return voice(src,master,vol,dur,pan,delay,attack)
+ }
+ function spray(hz,end,dur,vol,pan=0,q=.65,delay=0,attack=.006){
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),t=ac.currentTime+delay;
+  src.buffer=hiss;src.loop=true;f.type='bandpass';f.Q.value=q;
+  f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(end,t+dur);
+  const p=voice(src,f,vol,dur,pan,delay,attack);f.connect(master);return p
+ }
+ // Continuous road wash and two detuned patrol sirens move with the traffic.
+ function wash(hz,type){
+  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain();
+  src.buffer=hiss;src.loop=true;f.type=type;f.frequency.value=hz;
+  src.connect(f);f.connect(gain);gain.gain.value=0;gain.connect(master);src.start();return gain.gain
+ }
+ const asphalt=wash(185,'lowpass'),air=wash(1150,'bandpass'),city=wash(340,'lowpass');
+ const patrol=ac.createGain(),spatial=ac.createStereoPanner();
+ patrol.gain.value=0;patrol.connect(spatial);spatial.connect(master);
+ const cops=[1,1.014].map(r=>{let o=ac.createOscillator();o.type='triangle';o.frequency.value=620*r;o.connect(patrol);o.start();return o.frequency});
+ function ride(t,player,cop,dist,heat){
+  const near=1-Math.min(1,dist/.82);
+  ramp(city,0,.12);ramp(asphalt,.45+.12*Math.sin(t*2.2),.08);
+  ramp(air,.035+.022*near,.04);ramp(spatial.pan,(cop-1)*.69-(player-1)*.21,.045);
+  ramp(patrol.gain,(.012+.029*near**2)*(1+heat*.05),.06);
+  const phase=Math.sin(t*(5.5+heat*.72)),hz=625+245*phase+120*near;
+  cops.forEach((f,i)=>ramp(f,hz*(1+.014*i),.028))
+ }
+ function rest(){ramp(asphalt,0,.045);ramp(air,0,.05);ramp(patrol.gain,0,.045);ramp(city,.055,.35)}
+ let skid=-1;
+ function cue(id,x=0,n=0){
+  const now=ac.currentTime;
+  switch(id){
+   case 'click':pitch(440,130,.074,.078,'triangle');spray(3600,900,.055,.09);break;
+   case 'dispatch':spray(2800,700,.42,.16);pitch(1140,1120,.14,.07);pitch(780,730,.2,.05,'sine',0,.12);break;
+   case 'launch':pitch(155,36,.83,.43);spray(115,4300,.62,.33,0,.75,0,.26);pitch(450,1500,.56,.07,'sawtooth',0,0,.22);break;
+   case 'skid':
+    if(now-skid<.09)return;skid=now;
+    spray(1400,3600,.34,.23,x*.7,1.8);pitch(1240,650,.29,.048,'triangle',x*.68);break;
+   case 'pass':{
+    let p=spray(1900,190,.48,.33,x*.14,.9,0,.064);
+    p.pan.linearRampToValueAtTime(x,now+.23);break
+   }
+   case 'loot':{
+    let f=615+Math.min(n,10)*61;pitch(144,62,.16,.23);pitch(f,f*1.9,.21,.12,'sine',x*.4);
+    pitch(f*2,f*2.05,.29,.07,'sine',x*.54,.065);
+    if(n%3===0){spray(6100,3400,.45,.11);pitch(1800,2400,.55,.084,'sine',0,.13)}
+    break
+   }
+   case 'hit':
+    pitch(168,29,.68,.59);spray(3200,87,.62,.58,x*.35);
+    pitch(191,47,.38,.16,'sawtooth',x*.42);
+    for(let i=0;i<7;i++)spray(4900+i*470,2200,.16,.19,(i%2?-.6:.6),3,.024*i+.032);break;
+   case 'deal':
+    spray(1900,240,.13,.28);pitch(138,51,.27,.36);
+    spray(3800,980,.14,.12,.32,1,.095);pitch(650,930,.15,.054,'triangle',.25,.1);break;
+   case 'alarm':
+    pitch(190,39,1.35,.37);spray(850,100,1.4,.3);
+    for(let i=0;i<3;i++)pitch(460,348,.38,.083,'square',0,.26*i,.045);break;
+   case 'lose':
+    pitch(183,34,1.6,.4,'triangle');pitch(142,29,1.45,.16,'sawtooth');spray(2600,85,1.1,.32);
+    pitch(730,115,.85,.092,'triangle',-.23,.17);break;
+   case 'win':
+    pitch(118,41,.74,.36);spray(360,5300,1.4,.33,0,.85,0,.29);
+    for(let i=0;i<9;i++)pitch(740+i*151,960+i*172,.4,.055,'sine',Math.sin(i*2)*.7,i*.046);break
+  }
+ }
+ const score=sequencer(ac,master,hiss);score.set(musicOn);
+ setInterval(()=>{if(volume&&musicOn)score.tick()},35);
+ setInterval(()=>{
+  if(document.hidden)return;
+  meter.getFloatTimeDomainData(wave);
+  const peak=wave.reduce((v,x)=>Math.max(v,Math.abs(x)),0);
+  $('sound').style.setProperty('--level',Math.min(100,Math.round(peak*220))+'%')
+ },90);
+ return {score,cue,ride,rest,ac,level:v=>ramp(master.gain,v,.022)}
+}
+let mixBus,volume=.6,musicOn=true;
+try{musicOn=localStorage.getItem("ecoMusic")!=="off"}catch{}
+try{let v=localStorage.getItem('ecoVolume');if(v!==null&&[0,.28,.6,.95].includes(+v))volume=+v}catch{}
+function labelSound(){
+ $('music').textContent=musicOn?(mixBus?'♫ On':'▶ Music'):'♫ Off';$('music').setAttribute?.('aria-pressed',String(musicOn));
+ const b=$('sound');b.textContent=volume?('Vol '+(volume===.6?'On':volume<.6?'Low':'Loud')):'Muted';
+ b.title='Sound level · M to mute';b.setAttribute?.('aria-label','Sound '+b.textContent+', change volume')
+}
+function arm(){
+ if(!volume||!window.AudioContext)return;
+ try{
+  if(!mixBus){mixBus=makeMixer(new AudioContext());labelSound();mixBus.rest();mixBus.level(volume)}
+  if(mixBus.ac.state==='suspended')mixBus.ac.resume().catch(()=>{})
+ }catch{volume=0;labelSound()}
+}
+function cue(...args){if(volume&&mixBus&&!document.hidden)mixBus.cue(...args)}
+function changeSound(v){
+ volume=v;try{localStorage.setItem('ecoVolume',v)}catch{}
+ arm();mixBus?.level(v);labelSound();cue('dispatch')
+}
+labelSound();
+$('music').onclick=()=>{
+ musicOn=!mixBus||!volume||!musicOn;
+ try{localStorage.setItem('ecoMusic',musicOn?'on':'off')}catch{}
+ if(musicOn&&!volume)changeSound(.6);
+ arm();mixBus?.score.set(musicOn);labelSound()
+};
+$('sound').onclick=()=>changeSound(volume===.6?0:volume===0?.28:volume===.28?.95:.6);
+document.addEventListener('click',e=>{
+ if(e.target.closest('#sound,#music'))return;
+ arm();if(e.target.closest('button'))cue('click')
+},true);
+document.addEventListener('keydown',e=>{
+ if(e.key.toLowerCase()==='m'&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!e.target.matches('textarea,input'))changeSound(volume?0:.6)
+});
+document.addEventListener('visibilitychange',()=>{
+ if(!mixBus)return;
+ if(document.hidden)mixBus.ac.suspend().catch(()=>{});
+ else if(volume)arm()
+});
+$('modal').addEventListener('close',()=>mixBus?.level(volume));
+function steer(v){if(driving){let dest=max(0,min(2,lane+v));if(dest!==lane)cue("skid",Math.sign(v));lane=dest}}
 document.addEventListener('keydown',e=>{
  if(!driving||$('modal').open)return;
  if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)){e.preventDefault();if(!e.repeat)steer(['ArrowLeft','a','A'].includes(e.key)?-1:1)}
  if(e.key==='Escape')pauseDrive()
 });
-road.onpointerdown=e=>{if(!driving)return;let x=(e.clientX-road.getBoundingClientRect().left)/road.clientWidth;lane=min(2,Math.floor(x*3))};
+road.onpointerdown=e=>{if(!driving)return;let x=(e.clientX-road.getBoundingClientRect().left)/road.clientWidth;steer(min(2,Math.floor(x*3))-lane)};
 $('left').onclick=()=>steer(-1);$('right').onclick=()=>steer(1);
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';fx()};
 function pauseDrive(){show('Pull over','<p>Hit the gold cargo. Dodge patrols. Use ← → or tap a lane.</p><button class="gold" id="resume">Back to the chase</button><button id="quit">Abandon cargo</button>');$('resume').onclick=()=>$('modal').close();$('quit').onclick=()=>{$('modal').close();trace='';endDrive()}}
 $('brake').onclick=pauseDrive;
 function startDrive(){
  if(driving||route!==null)return;
- driving=true;clock=0;hitAt=grabAt=-5;position=lane=1;trace='';previous=performance.now();fx();
+ driving=true;clock=0;hitAt=grabAt=-5;position=lane=1;trace='';previous=performance.now();cue('launch');
  document.body.classList.add('racing');$('roadwrap').scrollIntoView({block:'center'});$('road').focus({preventScroll:true})
 }
 function endDrive(){
  driving=false;route=trace;document.body.classList.remove('racing');document.body.classList.remove('intro');storyUI();
- let r=perform(S.i,trace,seedKey);
+ let r=perform(S.i,trace,seedKey);mixBus?.rest();cue(!trace?'dispatch':r.busted?'lose':'win');
  $('radio').textContent=(r.busted?'BUSTED. Your mugshot is polling better than you. +2 heat, −2 Street. ':r.loot>=9?'CLEAN GETAWAY. They’re still chasing your decoy. ':'You lost the tail. And a mirror. ')+r.loot+' crates · +'+r.bonus+' clout';
  $('radio').scrollIntoView({block:'nearest'})
 }
@@ -523,9 +729,13 @@ function highway(now){
  if(driving&&!$('modal').open){
   clock+=dt;position+=Math.sign(lane-position)*min(abs(lane-position),dt*8);
   let spacing=.94-S.i*.042;
+  if(mixBus&&volume&&trace.length<12)mixBus.ride(clock,position,course(S.i,trace.length,seedKey)[1],1.85+trace.length*spacing-clock,S.heat);
   if(clock>=1.85+trace.length*spacing&&trace.length<12){
    let j=trace.length,L=Math.round(position),[g,b]=course(S.i,j,seedKey);trace+=L;
-   if(L===b){hitAt=clock;fx(true)}if(L===g){grabAt=clock;fx()}
+   if(L===b){hitAt=clock;cue('hit',L-1)}else{
+    cue('pass',Math.sign(b-L));
+    if(L===g){grabAt=clock;cue('loot',L-1,perform(S.i,trace,seedKey).loot)}
+   }
   }
   if(clock>2.5+11*spacing){endDrive();return}
  }
@@ -591,10 +801,11 @@ function impact(d){
 }
 function stopNews(){clearInterval(newsTimer);bauMode=false}
 function campaign(key=Math.floor(Math.random()*1296),intro=true){
- stopNews();stop();$('modal').close();S=startStory();seedKey=key;serial=key.toString(36).padStart(2,'0');route=null;driving=false;storyOn=true;
+ mixBus?.rest();stopNews();stop();$('modal').close();S=startStory();seedKey=key;serial=key.toString(36).padStart(2,'0');route=null;driving=false;storyOn=true;
  document.body.className='shift'+(intro?' intro':'');$('switch').textContent='Sandbox';storyUI()
 }
 function sandbox(){
+ mixBus?.rest();
  stopNews();storyOn=false;driving=false;historyPath=null;document.body.className='';$('switch').textContent='Night Shift';loadPlan(initial);
 }
 $('switch').onclick=()=>{if(storyOn)sandbox();else campaign()};
@@ -630,7 +841,9 @@ function storyUI(){
  if($('ride'))$('ride').onclick=startDrive;
  cards.forEach((c,j)=>$('deal'+j).onclick=()=>{
   if(driving||!round(S,j,route||'',seedKey))return;
-  serial+='abc'[j]+(route||'');route=null;fx();yaw+=.72;
+  serial+='abc'[j]+(route||'');route=null;yaw+=.72;
+  let lastDeal=S.log.at(-1);
+  cue(S.end?(S.end==='Final edition'&&totals(S).held===21?'win':'lose'):lastDeal.missed||lastDeal.span.some(d=>d.reefYear===d.y||d.thawYear===d.y)?'alarm':'deal');
   storyUI();$('cabinet').scrollIntoView({block:'nearest'});
   let l=S.log.at(-1),d=l.span.at(-1);
   if(S.i===4||S.i===6||S.end||l.span.some(v=>v.reefYear===v.y||v.thawYear===v.y)){
@@ -645,6 +858,7 @@ function business(){
  stopNews();bauMode=true;document.body.className='shift';historyPath=null;rows=baseline.map(d=>({...d,lives:0,species:0}));
  let idx=0;
  function tick(){
+  if(idx===0)cue('dispatch');else if([rows[idx].reefYear,rows[idx].thawYear].includes(rows[idx].y))cue('alarm');else if(idx===24)cue('lose');
   let d=scene=rows[idx],span=rows.slice(1,idx+1),dead=span.reduce((n,x)=>n+x.dead,0),lost=span.reduce((n,x)=>n+x.lost,0);
   $('year').textContent=d.y;$('mode').textContent='Business as usual';$('metrics').innerHTML=impact(d);$('cabinet').innerHTML='<b>Since 2026 · '+count(dead)+' deaths · '+fmt(lost)+' extinctions</b><p>Modeled heat and power deaths plus climate-related extinctions. This is the comparison run.</p>';
   $('radio').textContent=d.thawYear?'PERMAFROST THAW / Extra carbon enters the atmosphere.':d.reefYear?'REEF COLLAPSE / Fish stocks are down. Underwater real estate is up.':'THE MARKET WILL FIX IT / Market currently unavailable.';
