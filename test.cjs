@@ -1,39 +1,48 @@
-const assert=require('node:assert/strict'),src=require('node:fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const assert=require('node:assert/strict'),html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');
+const src=html.split('<script>')[1].split('</script>')[0];
 new Function(src);
-const {simulate,evaluate,initial,baseline,replay,totals,perform,course,round,startStory}=new Function(src.split('// Orthographic')[0]+';return {simulate,evaluate,initial,baseline,replay,totals,perform,course,round,startStory}')();
-const plan=[9,4,2,0,.9,0];
-assert(!evaluate(simulate(initial)).win);
-assert(evaluate(simulate(plan,[1,1])).win);
-assert(!evaluate(simulate(plan,[1,2])).win);
-assert(evaluate(simulate([0,11,5,0,.9,0],[1,1])).win);
-assert(!evaluate(simulate([8,5,2,0,0,10])).win);
+assert(!/sandbox/i.test(html));
+const {roll,opening,places,deal,contract,place,call,resolveCall,grid,tally,forecast,baseline,rankings,replay}=new Function(src.split('// End engine')[0]+';return {roll,opening,places,deal,contract,place,call,resolveCall,grid,tally,forecast,baseline,rankings,replay}')();
+const seed=opening(0),close=(a,b)=>assert(Math.abs(a-b)<1e-8);
 assert.equal(baseline.at(-1).reefYear,2031);assert.equal(baseline.at(-1).thawYear,2043);
-for(let i=0;i<1000;i++){
- let rows=simulate([12,12,6,14,1,10].map(n=>n*Math.random()),[1+i%2,1+i%3%2]);
- assert.equal(rows.length,25);assert(Number.isFinite(evaluate(rows).points));
- for(let row of rows)for(let v of Object.values(row).flat())assert(typeof v==="boolean"||Number.isFinite(v));
+close(grid(seed).tw,3.52);
+assert.equal(place(seed,0,12),null);assert.equal(place(seed,0,0),null);
+const cool=place(seed,2,7);
+assert.equal(cool.cells[7],'sky');assert.equal(seed.cells[7],'coal');
+close(grid(cool).tw,2.52);assert(forecast(cool)[1].temp>1.05);assert(forecast(cool)[2].temp<1.05);
+close(forecast({...seed,history:{2027:{m:[0,0,0,0,.5,2],care:0,park:0}}})[1].sai,10);
+for(let pos of [[0,1],[1,0],[20,21],[21,20]]){
+ const s=opening(0);s.cells[pos[0]]='sun';s.cells[pos[1]]='wind';
+ close(grid(s).tw,3.52+.9+.8+.9+.4)
 }
-console.log('Model checks passed');
-const board=new Function(src.split('// Orthographic')[0]+src.slice(src.indexOf('const code=e=>'),src.indexOf('const home='))+';return standings')();
-const run=(number,login,title='EcoRun v1 9,4,2,0,0.75,2,1,1')=>({number,user:{login,type:'User'},title,state:'open'});
-const list=board([run(5,'Alice'),run(2,'Bob'),run(1,'Alice','EcoRun v1 9,4,2,0,0.75,2,1,2'),run(8,'Eve','EcoRun v1 99,4,2,0,0.75,2,1,1'),run(9,'Clare','9999999'),{...run(6,'Sam'),state:'closed'},run(12,'<img>'),{...run(7,'Pat'),pull_request:{}}]);
-assert.deepEqual(list.map(d=>d.name),['Bob','Alice']);
-console.log('Global score checks passed');
-assert.equal(totals(replay('42acccccaa')).points,17087);
-assert.equal(totals(replay('42acccccaa')).held,21);
-assert.equal(replay('42a21'),null);
-let campaignBoard=new Function(src.split('// Orthographic')[0]+src.slice(src.indexOf('function rankings('),src.indexOf("$('share').onclick=()=>storyOn"))+';return rankings')();
-assert.deepEqual(campaignBoard([run(1,'One','NightShift v2 42acccccaa'),run(2,'Two','NightShift v2 42a')]).map(v=>v.points),[17087]);
-for(let key=0;key<1296;key++){
- let lanes=Array.from({length:12},(_,j)=>course(0,j,key));
- assert.equal(perform(0,lanes.map(p=>p[0]).join(''),key).loot,12);
- assert.equal(perform(0,lanes.map(p=>p[1]).join(''),key).hits,12);
+const opp=src.match(/const mayorCode='([a-z0-9]+)'/)[1],boss=replay(opp);
+assert(boss.end);assert.equal(tally(boss).held,21);assert.equal(tally(boss).won,4);
+assert.equal(replay(opp+'0'),null);assert.equal(replay('xx0z'),null);assert.equal(replay('00-1'),null);
+const issue=(number,login,code=opp)=>({number,user:{login,type:'User'},state:'open',title:'Ecotechnotopia v4 '+code});
+assert.deepEqual(rankings([issue(2,'Sam'),issue(3,'Sam'),issue(1,'Meg'),issue(4,'<img>'),issue(6,'Eve','ff2'),{...issue(5,'X'),state:'closed'},{...issue(7,'Y'),pull_request:{}}]).map(e=>e.name),['Meg','Sam']);
+const starters=new Set(),cards=new Set();let randomWins=0;
+for(let k=0;k<1296;k++){
+ let s=opening(k);
+ starters.add(contract(s).id);
+ for(let t=0;t<16;t++){
+  const h=deal(s);assert.equal(new Set(h).size,3);
+  const legal=h.flatMap((c,p)=>places(s,c).map(i=>[p,i]));
+  assert(legal.length);
+  const [p,i]=legal[Math.floor(roll(k,102+t)*legal.length)];
+  cards.add(h[p]);
+  const prev=s;s=place(s,p,i);assert(s.funds>=2);assert.equal(prev.t,t);
+  if(s.pending){
+   let options=call(s)[3].flatMap((o,i)=>o[3]?[]:[i]);assert(options.length);
+   s=resolveCall(s,options[k%options.length]);assert(s.funds>=2)
+  }
+ }
+ assert(s.end);assert.equal(s.code.length,37);assert.deepEqual(replay(s.code),s);
+ assert.equal(forecast(s).length,25);assert(Number.isFinite(tally(s).points));if(tally(s).held===21)randomWins++;
+ for(const d of forecast(s)){assert(d.power>=0);assert(d.cost>=0);assert(Number.isFinite(d.species+d.lives+d.temp))}
 }
-const half=simulate([9,4,2,0,.5,0]);
-assert.equal(half[4].sai,10);
-assert.equal(simulate([0,0,0,0,0,10])[4].dac,0);
-assert(half[24].lives>0&&half[24].species>0);
-console.log('Ecotechnotopia replay, climate, 1296 challenge seeds and ranking checks passed');
+assert.equal(starters.size,5);assert.equal(cards.size,9);
+console.log('1,296 campaigns and replays passed. Random wins:',randomWins,'Mayor score:',tally(boss).points);
+
 // Exercise the live sequencer with a virtual Web Audio clock.
 const audioSrc=src.slice(src.indexOf('function sequencer('),src.indexOf('let mixBus,volume'));
 let nodes=0,starts=0,callbacks=[];
@@ -44,28 +53,12 @@ function node(){
  return Object.assign(Object.fromEntries('gain frequency Q threshold knee attack release ratio pan delayTime'.split(' ').map(k=>[k,param()])),{connect(){},start(...xs){verify(...xs);starts++},stop:verify,getFloatTimeDomainData(){}})
 }
 const ac=new Proxy({sampleRate:8000,currentTime:0,state:'running',createBuffer:()=>({getChannelData:()=>new Float32Array(16000)})},{get:(o,k)=>o[k]??node});
-const factory=new Function('setInterval','document','$', 'let musicOn=true,volume=.6,driving=false,bauMode=false,storyOn=true,S={heat:0},running=false;'+audioSrc+';return [makeMixer,()=>driving=true]');
+const factory=new Function('setInterval','document','$', 'let musicOn=true,volume=.6,rushUntil=0,S={};'+audioSrc+';return [makeMixer,()=>rushUntil=Infinity]');
 const [makeMixer,chase]=factory(f=>callbacks.push(f),{},()=>({style:{setProperty(){}}}));
 const mixer=makeMixer(ac);
 function advance(seconds){const before=starts;for(let i=0;i<seconds*30;i++){ac.currentTime+=1/30;callbacks.forEach(fn=>fn())}return starts-before}
 const calm=advance(24);chase();const fast=advance(24);assert(fast>calm&&calm>0);
 mixer.score.set(false);assert.equal(advance(1),0);
-mixer.ride(1,0,1,.5,3);
-for(const cue of ['blast','hit','skid','pass','alarm','win','lose','loot','dispatch','launch','deal','click'])mixer.cue(cue,1,3);
-mixer.rest();assert(!src.slice(src.indexOf('function highway('),src.indexOf('let storyOn')).includes("cue(!trace"));
-console.log('Audio checks passed', {calm,fast});
-const {assignment,grant}=new Function(src.split('// Orthographic')[0]+';return {assignment,grant}')();
-const first=new Set();
-for(let seed=0;seed<1296;seed++){
- const deck=Array.from({length:8},(_,i)=>assignment(seed,i));
- assert.equal(new Set(deck).size,8);
- first.add(deck[0]);
- const trace=Array.from({length:12},(_,j)=>course(0,j,seed)[0]).join('');
- const st=startStory();assert(round(st,0,trace,seed));
- const r=replay(seed.toString(36).padStart(2,'0')+'A'+trace);
- assert.deepEqual(st.m,r.m);assert.deepEqual(totals(st),totals(r))
-}
-assert.equal(first.size,8);
-let st=startStory();grant(st,0);assert.equal(st.m[4],.5);grant(st,3);assert.equal(st.m[3],0);
-assert.equal(campaignBoard([run(3,'Boss','Ecotechnotopia v3 42ACCCCCAA')])[0].points,17087);
-console.log('All eight mission rewards, shuffles and replays passed')
+
+for(const cue of ['blast','hit','alarm','win','lose','loot','dispatch','launch','deal','click'])mixer.cue(cue,1,3);
+mixer.rest();console.log('Audio checks passed', {calm,fast});
