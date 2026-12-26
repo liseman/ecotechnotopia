@@ -297,3 +297,87 @@ mixer.rest();console.log('Audio checks passed', {calm,fast});
  assert.deepEqual(dates.map(d=>d.size),[1,3,3,3,4]);
  console.log('1,296 randomized mission schedules passed, including all five heist positions')
 }
+
+// Check 3D pointer selection with node test.cjs. Boot the shipped game unmodified in a
+// browser-like VM with no hardware context. Keep CSS pixels distinct from DPR.
+const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+
+const source=src;
+function boot(width,height,dpr){
+ const left=41.25,top=73.5;
+ const frames=[],nodes=new Map(),noop=()=>{},contexts=new Map();
+ function target(t){
+  const handlers={};
+  return Object.assign(t,{
+   addEventListener(k,f){(handlers[k]??=[]).push(f)},
+   removeEventListener(k,f){handlers[k]=(handlers[k]||[]).filter(a=>a!==f)},
+   dispatchEvent(e){e.currentTarget=this;this['on'+e.type]?.(e);for(const f of handlers[e.type]||[])f.call(this,e)}
+  })
+ }
+ function create(id){
+  const e=target({
+   id,value:0,width,height,clientWidth:width,clientHeight:height,offsetWidth:width,offsetHeight:height,
+   dataset:{},style:{setProperty:noop},classList:{add:noop,remove:noop,toggle:noop},isConnected:true,
+   setAttribute:noop,focus(){doc.activeElement=e},showModal(){e.open=true},close(){e.open=false},
+   querySelector:el,querySelectorAll(){return []},append:noop,appendChild:noop,
+   setPointerCapture(i){e.captured=i},hasPointerCapture(i){return e.captured===i},releasePointerCapture(){delete e.captured},
+   getBoundingClientRect(){return {left,top,x:left,y:top,width,height,right:left+width,bottom:top+height}},
+   getContext(type){
+    if(type!=='2d')return null;
+    if(!contexts.has(e))contexts.set(e,new Proxy({canvas:e,measureText:()=>({width:60}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})},
+     {get:(o,k)=>o[k]??(/^create.*Gradient$/.test(String(k))?()=>({addColorStop:noop}):noop)}));
+    return contexts.get(e)
+   }
+  });
+  return e
+ }
+ function el(id){if(!nodes.has(id))nodes.set(id,create(id));return nodes.get(id)}
+ const doc=target({getElementById:el,createElement:create,querySelectorAll:()=>[],querySelector:el,hidden:false});
+ doc.body=el('body');
+ let time=100;
+ const env=target({console,document:doc,location:{hash:'',protocol:'file:'},navigator:{},performance:{now:()=>time},
+  devicePixelRatio:dpr,innerWidth:width,innerHeight:height,matchMedia:()=>target({matches:true}),
+  setTimeout:noop,clearTimeout:noop,setInterval:noop,clearInterval:noop,
+  requestAnimationFrame(f){frames.push(f);return frames.length},cancelAnimationFrame:noop,
+  ResizeObserver:class{observe(){} disconnect(){}},Image:class{},Path2D:class{}
+ });
+ env.window=env;
+ const state=vm.runInNewContext(source+'\nfresh(42,null,"12347"); ({island,read:()=>S,sites:()=>legal.slice()})',env);
+ function paint(){
+  for(let n=0;n<6&&frames.length;n++){
+   time+=50;
+   for(const f of frames.splice(0))f(time)
+  }
+ }
+ paint();
+ function event(type,i,pointerType='mouse'){
+  const [x,y]=state.island.point(i);
+  const map=el('map');
+  return {type,target:map,pointerId:1,pointerType,isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:left+x,clientY:top+y,
+   offsetX:x,offsetY:y,preventDefault:noop,stopPropagation:noop,timeStamp:time}
+ }
+ function send(type,i,pointerType){
+  const e=event(type,i,pointerType);
+  el('map').dispatchEvent(e);env.dispatchEvent(e);time+=20;
+ }
+ return {...state,paint,event,send}
+}
+for(const [width,height,dpr,pointer] of [[850,530,1,'mouse'],[366,290,3,'touch']]){
+ const {island,read,sites,paint,event,send}=boot(width,height,dpr);
+ const bad=[];
+ for(let i=0;i<25;i++){
+  const [x,y]=island.point(i),got=island.hit(event('pointermove',i));
+  if(got!==i||!(x>=0&&x<width&&y>=0&&y<height))bad.push({i,x,y,got})
+ }
+ assert.deepEqual(bad,[],width+'px bad picks '+JSON.stringify(bad));
+ assert.equal(island.hit({clientX:-1,clientY:-1}),-1);
+ const a=sites()[0],b=sites().at(-1);assert.notEqual(a,b);
+ const before=read().code;
+ send('pointerdown',a,pointer);send('pointermove',b,pointer);send('pointerup',b,pointer);paint();
+ assert.equal(read().code,before,'orbit drag must never build a project');
+ const tap=sites().find(i=>island.hit(event('pointerup',i))===i);
+ assert.notEqual(tap,undefined,'at least one visible build site after orbit');
+ send('pointerdown',tap,pointer);send('pointerup',tap,pointer);paint();
+ assert.equal(read().t,1,'one direct tap should build once');assert(read().cells[tap]);
+ console.log(width+'×'+height+' DPR '+dpr+' · 25/25 point→hit, '+pointer+' drag suppressed, tap built at '+tap)
+}
