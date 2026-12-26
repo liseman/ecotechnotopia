@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ecotechnotopia • Night Shift</title><meta name="description" content="Jack the grid. Dodge the cops. Save the planet before your cabinet sells it.">
+<title>Ecotechnotopia</title><meta name="description" content="Fly the balloons. Blow up cartoon oil pipes. Save the planet before your cabinet sells it.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10132e;color:#fff9e5;font:15px system-ui,sans-serif;--gold:#ffdc54;--mint:#62ffd1;--ink:#151831}
 body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 30% 44%,#37489e,transparent 48%),linear-gradient(155deg,#11142e 30%,#412463 74%,#fc7282 160%)}
@@ -34,10 +34,10 @@ body.shift:before{background:radial-gradient(ellipse at 30% 32%,#46267b,transpar
 .intro #roadwrap,.racing #roadwrap{display:block}
 .intro #stage,.racing #stage,.racing #introtext,body:not(.racing) #steering,.intro #metrics,.intro #report,.racing #report,.racing #metrics,.intro #cabinet,.racing #cabinet{display:none}
 #introtext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;text-shadow:0 4px #170b36}
-#introtext b{font:italic 1000 clamp(42px,6vw,86px)/.88 system-ui;letter-spacing:-.065em;transform:rotate(-5deg);color:#fff3c7;-webkit-text-stroke:2px #20102c;text-shadow:0 5px #ff2985,0 10px #210e36}
+#introtext b{font:italic 1000 clamp(28px,4.5vw,72px)/.88 system-ui;letter-spacing:-.065em;transform:rotate(-5deg);color:#fff3c7;-webkit-text-stroke:2px #20102c;text-shadow:0 5px #ff2985,0 10px #210e36}
 #introtext small{transform:rotate(-5deg);background:#110d27;padding:6px 10px;margin-top:18px}
 #steering{position:absolute;bottom:4px;left:5%;width:90%;display:flex;justify-content:space-between}
-#steering button{font-size:20px;background:#160628c9;min-width:65px}
+#steering{justify-content:space-evenly;pointer-events:none}#steering button{pointer-events:auto;font-size:20px;background:#160628c9;min-width:65px}
 #tape{background:#160e2b;border-left:5px solid #ff4980;padding:12px 14px;line-height:1.4;border-radius:4px;margin:12px 0;font-size:14px;font-weight:650}
 #radio{color:#ffdd8d}#dispatch{padding:14px 0}#dispatch button,header button{font-size:13px;padding:9px}
 #desk{align-self:start;background:#1a1231;border:2px solid #774983;border-radius:20px;padding:19px;box-shadow:0 6px #0e071d}
@@ -63,7 +63,7 @@ body.shift:before{background:radial-gradient(ellipse at 30% 32%,#46267b,transpar
 </style>
 <header><h1><span>Eco</span>technotopia</h1><div class="decks"><button id="music" title="Toggle music">♫ Music</button><button id="sound">Vol On</button></div><nav><button id="switch">Sandbox</button><button id="rank">★ Global ranks</button><button id="action">Take action ↗</button><button class="gold" id="share">Share world ↗</button></nav></header>
 <main><section>
-<div id="roadwrap"><canvas id="road" tabindex="0" aria-label="Sunset highway. Tap a lane or steer with arrow keys."></canvas><div id="introtext"><b>NIGHT SHIFT</b><small>8 deals • 1 planet • zero immunity</small></div><div id="steering"><button id="left">◀</button><button id="brake">Ⅱ</button><button id="right">▶</button></div></div>
+<div id="roadwrap"><canvas id="road" tabindex="0" aria-label="Ecotechnotopia mission. Use touch, mouse or keyboard."></canvas><div id="introtext"><b>ECOTECHNOTOPIA</b><small>8 missions • 1 planet • zero immunity</small></div><div id="steering"><button id="left">◀</button><button id="brake">Ⅱ</button><button id="right">▶</button></div></div>
 <div id="cabinet"></div><div id="stage"><canvas id="world" aria-label="Drag to spin your planet"></canvas>
 <div id="date"><small class="tag" id="mode">Projection</small><div class="num" id="year"></div></div>
 <div id="score"><small>★ Planet points</small><div class="num" id="pts"></div></div>
@@ -76,7 +76,7 @@ body.shift:before{background:radial-gradient(ellipse at 30% 32%,#46267b,transpar
 <div id="sliders"></div><div class="group row"><b>Annual bill</b><b id="bill"></b></div>
 <div id="advisor"></div><div class="row"><button id="dice">⚄ Wild mix</button><button id="preset">Blueprints</button><button id="help">Rules</button></div>
 <button class="go" id="go">▶ Run my world</button></aside></main>
-<footer><span>ECOTECHNOTOPIA / NIGHT SHIFT &nbsp; • &nbsp; A speculative planetary arcade</span><button id="math">Model & sources</button></footer>
+<footer><span>ECOTECHNOTOPIA &nbsp; • &nbsp; A speculative planetary arcade</span><button id="math">Model & sources</button></footer>
 <dialog id="modal"><button id="close" aria-label="Close">✕</button><div id="content"></div></dialog>
 <script>
 'use strict';
@@ -115,7 +115,7 @@ const baseline=pathOf(initial,[],1,null,true);
 function simulate(m,events=[],response=1,history=null){
  return pathOf(m,events,response,history,false).map((d,i)=>({...d,lives:baseline[i].dead-d.dead,species:baseline[i].lost-d.lost}))
 }
-// NIGHT SHIFT. Decisions take effect in the following year.
+// Ecotechnotopia. Decisions take effect in the following year.
 const dates=[2026,2027,2028,2029,2032,2036,2041,2046,2050];
 const campaignNames=['Grid','Street','Reef'];
 function docket(i,s){
@@ -155,6 +155,33 @@ function docket(i,s){
  c('Declare victory early','A parade costs nothing if nobody gets paid.',0,[1,-2,0])]
  ][i]
 }
+// One shuffled deck per shared seed. Early wins have persistent consequences.
+const jobs=[
+ ['Sky Pirates','Guide the balloon through the mint gates. Hold to rise, release to fall.','SAI ceiling ≥0.50°C','The sun has been placed on a performance improvement plan.'],
+ ['Blackout Bingo','Remember the flashing clinic. Tap it after the blackout. Avoid the casino.','+1 TW solar','For the first time, the hospital outshines the slots.'],
+ ['Atomic Drop','Tap to drop the swinging reactor onto the striped landing pad.','+1.5 TW nuclear','A reactor arrived on budget. The auditors are being treated for shock.'],
+ ['Pipe Dream','Pop the red oil pipes. Spare the blue water lines.','Swap 2 TW fossil for wind or +2 Reef if clean','The oil minister has pivoted to artisanal mayonnaise.'],
+ ['Carbon Bouncer','Sort each molecule. CO₂ goes left to storage. Everything else goes right.','+1 Gt/yr capture','A trillion molecules just lost their VIP status.'],
+ ['Sunblock Party','Slide the mirror under the falling sunbeams. Reflect them back into space.','+0.20°C cooling capacity','The beach just filed a complaint about goosebumps.'],
+ ['Frog Witness Protection','Hop to the lily pad with the fly. Avoid the hungry mouth.','Protected habitat','The last frog has a new passport and a timeshare.'],
+ ['Thermostat Coup','Hold COOL or HEAT to keep the needle inside the moving green zone.','Heat shelters','Your cabinet has finally agreed on a temperature.']
+];
+function assignment(key,i){
+ let a=[0,1,2,3,4,5,6,7],n=key+141;
+ for(let j=7;j>0;j--){n=Math.imul(n,1664525)+1013904223>>>0;let k=Math.floor(n/4294967296*(j+1));[a[j],a[k]]=[a[k],a[j]]}
+ return a[i]
+}
+function grant(s,k){
+ let m=s.m;
+ if(k===0){if(m[4]>=.5)s.rep[2]=Math.min(10,s.rep[2]+2);m[4]=Math.max(.5,m[4])}
+ if(k===1)m[1]++;
+ if(k===2)m[0]+=1.5;
+ if(k===3){let g=Math.min(2,m[3]);m[3]-=g;m[1]+=g;if(!g)s.rep[2]=Math.min(10,s.rep[2]+2)}
+ if(k===4)m[5]++;
+ if(k===5)m[4]=Math.min(1.2,m[4]+.2);
+ if(k===6){if(s.park)s.rep[2]=Math.min(10,s.rep[2]+2);s.park=true}
+ if(k===7)s.care=true
+}
 function startStory(){return {i:0,m:initial.slice(),rep:[6,6,6],cash:6,years:{},log:[],points:0,heat:0}}
 function course(i,j,key){
  let n=((key+1)*997+31*i+53*j)*104729;
@@ -169,7 +196,7 @@ function perform(i,trace,key){
  }
  return {loot,hits,best,bonus:Math.floor(loot/3),busted:hits>=3}
 }
-function round(s,pick,trace,key){
+function round(s,pick,trace,key,perks=true){
  let i=s.i,card=docket(i,s)[pick+2],race=perform(i,trace,key);
  if(!card||s.end||card.cost>s.cash+race.bonus)return false;
  s.cash+=race.bonus-card.cost;
@@ -178,6 +205,7 @@ function round(s,pick,trace,key){
  s.rep=s.rep.map((v,j)=>Math.min(10,v+card.rep[j]-(j===1&&race.busted?2:0)));
  for(let [j,v] of Object.entries(card.delta))s.m[j]=j==='4'?Math.max(s.m[j],v):Math.max(0,s.m[j]+v);
  if(card.special)s[card.special]=true;
+ if(perks&&race.loot>=7&&!race.busted)grant(s,assignment(key,i));
  if(i===2&&s.yard)s.m[0]+=6;
  for(let y=dates[i]+1;y<=dates[i+1];y++){
   let m=s.m.slice();
@@ -201,9 +229,9 @@ function totals(s){
  return {held,lives:sum('lives'),species:sum('species'),dead:sum('dead'),lost:sum('lost'),points:Math.max(0,Math.round(s.points+held*400+(held===21&&s.end==='Final edition'?2500:0)+sum('lives')/5000+sum('species')*2-sum('cost')*5+s.rep.reduce((a,b)=>a+b)*30))}
 }
 function replay(str){
- if(!/^[0-9a-z]{2}([abc]([012]{12})?){1,8}$/.test(str))return null;
+ if(!/^[0-9a-z]{2}([abcABC]([012]{12})?){1,8}$/.test(str))return null;
  const s=startStory(),key=parseInt(str.slice(0,2),36);
- for(const m of str.slice(2).matchAll(/([abc])([012]*)/g))if(!round(s,'abc'.indexOf(m[1]),m[2],key))return null;
+ for(const m of str.slice(2).matchAll(/([abcABC])([012]*)/g))if(!round(s,'abc'.indexOf(m[1].toLowerCase()),m[2],key,m[1]===m[1].toUpperCase()))return null;
  return s
 }
 function scandal(s,key){
@@ -427,8 +455,8 @@ const home='https://github.com/liseman/ecotechnotopia';
 let boardRequest=0;
 async function leaderboard(){
  const story=storyOn,request=++boardRequest,run=story?(S.end?serial:null):events.length===2&&!running?code({mix,events}):null;
- const send=run?'<p>Publish your replay and GitHub username by clicking <b>Create</b> in the prefilled public issue. Keep its title unchanged. Return here and refresh.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent((story?'NightShift v2 ':'EcoRun v1 ')+run)+'&body='+encodeURIComponent('Play this run: https://liseman.github.io/ecotechnotopia/#'+(story?'run-':'')+run)+'">Post '+fmt(story?totals(S).points:result.points)+' pts ↗</a>':'<p>Finish a run to post your score via GitHub.</p>';
- show(story?'Night Shift · Global':'Sandbox · Global','<p>Personal bests worldwide · Tap a player to challenge their grid.</p><div id="board">Checking scores…</div>'+send+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="practice">Atomic beach party</button>');
+ const send=run?'<p>Publish your replay and GitHub username by clicking <b>Create</b> in the prefilled public issue. Keep its title unchanged. Return here and refresh.</p><a class="gold" target="_blank" rel="noopener" href="'+home+'/issues/new?title='+encodeURIComponent((story?'Ecotechnotopia v3 ':'EcoRun v1 ')+run)+'&body='+encodeURIComponent('Play this run: https://liseman.github.io/ecotechnotopia/#'+(story?'run-':'')+run)+'">Post '+fmt(story?totals(S).points:result.points)+' pts ↗</a>':'<p>Finish a run to post your score via GitHub.</p>';
+ show(story?'Ecotechnotopia · Global':'Sandbox · Global','<p>Personal bests worldwide · Tap a player to challenge their grid.</p><div id="board">Checking scores…</div>'+send+'<button id="refresh">Refresh</button><h3>Practice rival</h3><button id="practice">Atomic beach party</button>');
  $('practice').textContent=story?'Beat the mayor · 17,087 ★':'Atomic beach party';$('practice').onclick=()=>story?challenge('42acccccaa'):decode('9,4,2,0,0.9,0,1,1');
  $('refresh').onclick=leaderboard;
  try{
@@ -488,8 +516,8 @@ function actions(){show('Outside the game',`<h3>1 / Email your representatives</
 <h3>3 / Electrify home</h3><p>Plan your next heat pump or induction stove before the old appliance fails.</p><a target="_blank" href="https://www.rewiringamerica.org/">Rewiring America ↗</a>
 <h3>4 / Back clean power policy</h3><a target="_blank" href="https://www.catf.us/">Support Clean Air Task Force ↗</a>`)}
 $('action').onclick=actions;
-// Perspective highway. Distance controls road width, height and sprite scale.
-let route=null,driving=false,lane=1,position=1,clock=0,previous=0,trace='',hitAt=-5,grabAt=-5;
+// Campaign mission canvas
+let route=null,driving=false,clock=0,previous=0,trace='',hitAt=-5,grabAt=-5;
 const road=$('road'),pen=road.getContext('2d');
 // KILL FM • reactive effects, all clocks in audio seconds.
 // No network, no autoplay. Sound is armed on the first intentional action.
@@ -593,7 +621,7 @@ function makeMixer(ac){
   f.frequency.setValueAtTime(hz,t);f.frequency.exponentialRampToValueAtTime(end,t+dur);
   const p=voice(src,f,vol,dur,pan,delay,attack);f.connect(master);return p
  }
- // Continuous road wash and two detuned patrol sirens move with the traffic.
+ // Wind wash and alarm layers track the active mission.
  function wash(hz,type){
   const src=ac.createBufferSource(),f=ac.createBiquadFilter(),gain=ac.createGain();
   src.buffer=hiss;src.loop=true;f.type=type;f.frequency.value=hz;
@@ -607,7 +635,7 @@ function makeMixer(ac){
   const near=1-Math.min(1,dist/.82);
   ramp(city,0,.12);ramp(asphalt,.45+.12*Math.sin(t*2.2),.08);
   ramp(air,.035+.022*near,.04);ramp(spatial.pan,(cop-1)*.69-(player-1)*.21,.045);
-  ramp(patrol.gain,(.012+.029*near**2)*(1+heat*.05),.06);
+  ramp(patrol.gain,heat<0?0:(.012+.029*near**2)*(1+heat*.05),.06);
   const phase=Math.sin(t*(5.5+heat*.72)),hz=625+245*phase+120*near;
   cops.forEach((f,i)=>ramp(f,hz*(1+.014*i),.028))
  }
@@ -632,6 +660,8 @@ function makeMixer(ac){
     if(n%3===0){spray(6100,3400,.45,.11);pitch(1800,2400,.55,.084,'sine',0,.13)}
     break
    }
+   case 'blast':
+    pitch(140,28,.75,.55);spray(1300,57,.85,.44,x*.5);spray(4900,350,.32,.17,-x*.3,1,.045);break;
    case 'hit':
     pitch(168,29,.68,.59);spray(3200,87,.62,.58,x*.35);
     pitch(191,47,.38,.16,'sawtooth',x*.42);
@@ -701,100 +731,207 @@ document.addEventListener('visibilitychange',()=>{
  else if(volume)arm()
 });
 $('modal').addEventListener('close',()=>mixBus?.level(volume));
-function steer(v){if(driving){let dest=max(0,min(2,lane+v));if(dest!==lane)cue("skid",Math.sign(v));lane=dest}}
-document.addEventListener('keydown',e=>{
+let job=0,heldKey=0,avatar=.5,phase=0,choice=null,stamped=0,burst=[],target=.5;
+function randomAt(j,k=0){
+ let n=Math.imul(seedKey+1,9371)+Math.imul(j+3,17117)+job*9161+k*1399;
+ n=Math.imul(n^(n>>>13),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967296
+}
+function initBeat(){
+ let j=trace.length;
+ target=.18+.64*randomAt(j);
+ if(job===0||job===7)target=.5+.26*sin(randomAt(j,3)*3+1.7*j);
+ phase=0;choice=null
+}
+function crane(){return .5+.38*sin(phase*6.28+randomAt(trace.length,4)*tau)}
+function spot(j){return Math.floor(randomAt(j,2)*6)}
+function slot(j){return Math.floor(randomAt(j,3)*3)}
+function carbon(j){return randomAt(j,5)<.5}
+function select(x,y){
+ if(!driving||$('modal').open||trace.length>=12||clock<0)return;
+ if(job===0){heldKey=1;return}
+ if(job===5){avatar=min(.94,max(.06,x));return}
+ if(job===7){heldKey=x<.5?-1:1;return}
+ if(choice!==null||phase<-.07)return;
+ let j=trace.length;
+ if(job===1&&phase<.28)return;
+ if(job===1||job===3){
+  const c=Math.floor((x-.05)/.3),r=Math.floor((y-.25)/.286);
+  if(c<0||c>2||r<0||r>1)return;
+  choice=(c+r*3===spot(j))?1:-1
+ }
+ if(job===2){stamped=crane();choice=Math.abs(stamped-target)<.115?1:-1}
+ if(job===4)choice=(x<.5)===carbon(j)?1:-1;
+ if(job===6){let b=Math.floor(x*3);avatar=(b+.5)/3;choice=b===slot(j)?1:b===(slot(j)+1)%3?-1:0}
+ if(choice!==null)settle(choice)
+}
+function settle(outcome){
+ let j=trace.length;if(j>=12||!driving)return;
+ const [yes,no]=course(S.i,j,seedKey);
+ trace+=outcome===1?yes:outcome===-1?no:3-yes-no;
+ if(outcome>0){grabAt=clock;cue(job===3?'blast':'loot',target*2-1,perform(S.i,trace,seedKey).loot)}
+ else if(outcome<0){hitAt=clock;cue('hit',target*2-1)}
+ else cue('click');
+ const x=job===1||job===3?.2+.3*(spot(j)%3):job===6?avatar:target;
+ const y=job===1||job===3?.393+.286*Math.floor(spot(j)/3):job===0?.25+target*.49:.67;
+ for(let k=0;k<23;k++)burst.push({x,y,vx:(Math.random()-.5)*.47,vy:Math.random()*.54-.42,life:.5,c:outcome>0?(k%2?'#8bffe1':'#ffdc57'):'#ff4c79'});
+ initBeat();phase=-.14
+}
+function down(e){
  if(!driving||$('modal').open)return;
- if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)){e.preventDefault();if(!e.repeat)steer(['ArrowLeft','a','A'].includes(e.key)?-1:1)}
- if(e.key==='Escape')pauseDrive()
-});
-road.onpointerdown=e=>{if(!driving)return;let x=(e.clientX-road.getBoundingClientRect().left)/road.clientWidth;steer(min(2,Math.floor(x*3))-lane)};
-$('left').onclick=()=>steer(-1);$('right').onclick=()=>steer(1);
-function pauseDrive(){show('Pull over','<p>Hit the gold cargo. Dodge patrols. Use ← → or tap a lane.</p><button class="gold" id="resume">Back to the chase</button><button id="quit">Abandon cargo</button>');$('resume').onclick=()=>$('modal').close();$('quit').onclick=()=>{$('modal').close();trace='';endDrive()}}
+ if(e.key==='Escape'){pauseDrive();return}
+ const k=e.key.toLowerCase(),l=k==='arrowleft'||k==='a',r=k==='arrowright'||k==='d';
+ if(!l&&!r&&k!==' '&&!/^[1-6]$/.test(k)&&k!=='arrowup')return;
+ e.preventDefault();if(e.repeat)return;
+ if(job===5){heldKey=l?-1:r?1:0;return}
+ if(job===1||job===3){if(+k)select(.2+.3*((+k-1)%3),+k>3?.68:.39);return}
+ select(l?.16:r?.84:k==='1'?.16:k==='3'?.84:.5,.5)
+}
+document.addEventListener('keydown',down);
+document.addEventListener('keyup',()=>heldKey=0);
+document.addEventListener('pointerup',()=>heldKey=0);
+document.addEventListener('pointercancel',()=>heldKey=0);
+function locate(e){let b=road.getBoundingClientRect();select((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)}
+road.onpointerdown=locate;road.onpointermove=e=>{if(job===5&&e.buttons)locate(e)};
+$('left').onpointerdown=()=>select(.16,.5);$('right').onpointerdown=()=>select(.84,.5);
+function pauseDrive(){
+ heldKey=0;show('Mission paused','<p>'+jobs[job][1]+'</p><button class="gold" id="resume">Resume</button><button id="quit">Forfeit mission</button>');
+ $('resume').onclick=()=>$('modal').close();$('quit').onclick=()=>{$('modal').close();while(trace.length<12){let [a,b]=course(S.i,trace.length,seedKey);trace+=3-a-b}endDrive()}
+}
 $('brake').onclick=pauseDrive;
 function startDrive(){
  if(driving||route!==null)return;
- driving=true;clock=0;hitAt=grabAt=-5;position=lane=1;trace='';previous=performance.now();cue('launch');
- document.body.classList.add('racing');$('roadwrap').scrollIntoView({block:'center'});$('road').focus({preventScroll:true})
+ job=assignment(seedKey,S.i);driving=true;clock=-1.45;hitAt=grabAt=-5;heldKey=0;avatar=.5;trace='';burst=[];initBeat();previous=performance.now();cue('launch');
+ document.body.classList.add('racing');
+ $('left').hidden=$('right').hidden=![4,7].includes(job);
+ $('left').textContent=job===7?'❄ COOL':'STORE';$('right').textContent=job===7?'HEAT ☀':'VENT';
+ $('roadwrap').scrollIntoView({block:'center'});road.focus({preventScroll:true})
 }
 function endDrive(){
- driving=false;route=trace;document.body.classList.remove('racing');document.body.classList.remove('intro');storyUI();
- let r=perform(S.i,trace,seedKey);mixBus?.rest();cue(!trace?'dispatch':r.busted?'lose':'win');
- $('radio').textContent=(r.busted?'BUSTED. Your mugshot is polling better than you. +2 heat, −2 Street. ':r.loot>=9?'CLEAN GETAWAY. They’re still chasing your decoy. ':'You lost the tail. And a mirror. ')+r.loot+' crates · +'+r.bonus+' clout';
+ driving=false;route=trace;heldKey=0;document.body.classList.remove('racing');document.body.classList.remove('intro');storyUI();
+ let r=perform(S.i,trace,seedKey);mixBus?.rest();cue(r.busted?'lose':r.loot>=7?'win':'dispatch');
+ $('radio').textContent=(r.busted?'BUSTED. Your mugshot is polling better than you. +2 heat, −2 Street. ':r.loot>=7?jobs[job][3]+' '+jobs[job][2]+' with your deal. ':'No perk. At least the cameras were off. ')+r.loot+'/12 · +'+r.bonus+' clout';
  $('radio').scrollIntoView({block:'nearest'})
 }
 function highway(now){
  requestAnimationFrame(highway);
  if(!storyOn||(!driving&&!document.body.classList.contains('intro'))||document.hidden){previous=now;return}
- let dt=min(.055,(now-previous)/1000);previous=now;
+ const dt=min(.065,(now-previous)/1000);previous=now;
  if(driving&&!$('modal').open){
-  clock+=dt;position+=Math.sign(lane-position)*min(abs(lane-position),dt*8);
-  let spacing=.94-S.i*.042;
-  if(mixBus&&volume&&trace.length<12)mixBus.ride(clock,position,course(S.i,trace.length,seedKey)[1],1.85+trace.length*spacing-clock,S.heat);
-  if(clock>=1.85+trace.length*spacing&&trace.length<12){
-   let j=trace.length,L=Math.round(position),[g,b]=course(S.i,j,seedKey);trace+=L;
-   if(L===b){hitAt=clock;cue('hit',L-1)}else{
-    cue('pass',Math.sign(b-L));
-    if(L===g){grabAt=clock;cue('loot',L-1,perform(S.i,trace,seedKey).loot)}
+  clock+=dt;
+  if(clock>=0){
+   const j=trace.length;
+   phase+=dt/(1.42-j*.037);
+   if(j===12){if(phase>.36)endDrive();return}
+   if(job===0)avatar=max(.01,min(.99,avatar+(heldKey?-1:1)*dt*.64));
+   if(job===5||job===7)avatar=max(.04,min(.96,avatar+dt*(heldKey*1.16+(job===7?.23*sin(clock*2.4):0))));
+   if(mixBus&&volume)mixBus.ride(clock,avatar*2,target*2,1-phase,job===3?S.heat:-1);
+   if(phase>=1){
+    const d=abs(avatar-target);
+    if([0,5,7].includes(job))settle(d<(job===0?.21:.146)?1:d>.36?-1:0);
+    else settle(0)
    }
   }
-  if(clock>2.5+11*spacing){endDrive();return}
  }
+ paintJob(now,dt)
+}
+function paintJob(now,dt){
  const W=road.clientWidth,H=road.clientHeight,D=min(2,devicePixelRatio),g=pen;
  if(!W||!H)return;
  if(road.width!==Math.round(W*D)||road.height!==Math.round(H*D)){road.width=Math.round(W*D);road.height=Math.round(H*D)}
  g.setTransform(D,0,0,D,0,0);
- let t=driving?clock:auto?now*.001:1,Y=.39*H,pace=.94-S.i*.042;
- function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
- function shape(c,...p){g.fillStyle=c;g.beginPath();p.forEach(([x,y])=>g.lineTo(x,y));g.closePath();g.fill()}
- function dot(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,tau);g.fill()}
- function type(txt,x,y,size,c){g.font='italic 1000 '+size+'px system-ui';g.textAlign='center';g.fillStyle=c;g.fillText(txt,x,y)}
- let grad=g.createLinearGradient(0,0,0,Y);grad.addColorStop(0,'#4521a8');grad.addColorStop(.52,'#ff447d');grad.addColorStop(1,'#ffaf52');rect(0,0,W,H,grad);
- let sun=H*.185;dot(W*.53,Y*.69,sun,'#ffeb7c');for(let k=0;k<7;k++)rect(W*.53-sun,Y*.69+k*10,sun*2,2+k*.67,'#ff8258');
- for(let i=0;i<48;i++){
-  let x=i*W/48,h=(.05+.25*abs(sin(i*97)))*H*min(1,abs(i-25)*.116),y=Y-h;
-  rect(x,y,W/44,h+2,i%3?'#28144c':'#582062');if(i%4===0)rect(x,y,W/44,3,'#ff70b3');
-  for(let j=7;j<h;j+=10)if(sin(i*j)>0)rect(x+2,y+j,W/68,2,i%3?'#f77bb1':'#fede71')
+ const t=driving?clock:auto?now*.001:1,k=driving?job:assignment(seedKey,0),j=driving?trace.length:0,p=driving?max(0,phase):.45,u=min(W,H),gold='#ffdb52',mint='#63ffdd',pink='#ff457d',ink='#170e32',white='#fff6d6';
+ function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x*W,y*H,w*W,h*H)}
+ function disc(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x*W,y*H,r*u,0,tau);g.fill()}
+ function text(s,x,y,size,c=white,bold=900){
+  g.fillStyle=c;g.font='italic '+bold+' '+size+'px system-ui';g.textAlign='center';g.fillText(s,x*W,y*H,W*.94)
  }
- let horizon=p=>W/2+sin(t*.75)*W*.07*(1-p)**2,at=p=>Y+H*.44*p,roadX=(p,l)=>horizon(p)+l*(.016+.292*p)*W;
- rect(0,Y,W,H-Y,'#270f47');
- for(let j=0;j<100;j++){
-  let p=j/70,q=(j+1)/70,alt=Math.floor(2/(p+.02)+t*8)%2;
-  for(let [a,b,c] of [[-1.56,1.56,alt?'#262042':'#2e2248'],[-1.59,-1.52,alt?'#ff4896':'#ffdfa1'],[1.52,1.59,alt?'#ff4896':'#ffdfa1'],...alt?[[-.51,-.49,'#ece4da'],[.49,.51,'#ece4da']]:[]])shape(c,[roadX(p,a),at(p)],[roadX(p,b),at(p)],[roadX(q,b),at(q)+1],[roadX(q,a),at(q)+1])
+ function stroke(x,y,X,Y,c,w){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(x*W,y*H);g.lineTo(X*W,Y*H);g.stroke()}
+ function fit(s,y,size,c=white){
+  let words=s.split(' '),a='',line=0;g.font='italic 900 '+size+'px system-ui';
+  for(let word of words){if(g.measureText(a+word).width>W*.90&&a){text(a,.5,y+line*size*1.24/H,size,c);a='';line++}a+=word+' '}
+  text(a,.5,y+line*size*1.24/H,size,c)
  }
- for(let j=19;j>=0;j--){
-  let p=.29/(.2+j*.21-(t*.56%.21)),y=at(p),h=p*H*.65;
-  for(let dir of [-1,1]){
-   let x=roadX(p,dir*1.84);g.save();g.translate(x,y);g.scale(dir,1);
-   shape('#170f36',[-h*.028,0],[h*.036,0],[h*.12,-h],[h*.09,-h]);
-   for(let k=-3;k<=3;k++){let a=k*.64;shape('#170f36',[h*.1,-h],[h*(.1+sin(a)*.29),-h*(1+.29*cos(a))],[h*(.1+sin(a)*.51),-h*(.87+cos(a)*.34)],[h*(.1+sin(a)*.19),-h*(.98+cos(a)*.19)])}
-   rect(-h*.13,-h*.48,h*.045,h*.48,'#72ffef');g.restore()
+ let grad=g.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#110c3c');grad.addColorStop(.4,['#4735c6','#741180','#903177','#b9334b','#075179','#2c3fa6','#14515d','#1d367e'][k]);grad.addColorStop(.72,k===6?'#43cd93':'#ff835c');grad.addColorStop(1,'#26143b');box(0,0,1,1,grad);
+ for(let i=1;i<95;i++)disc((i*.618)%1,(i*.379)% .62,.0018+.0009*sin(t+i),'#fff8');
+ disc(.78,.52,.19,'#ffe689');for(let b=0;b<7;b++)box(.78-u*.2/W,.53+b*.024,u*.4/W,.003+b*.0011,'#fd6259');
+ for(let i=0;i<46;i++){let x=i/46,h=.09+.23*abs(sin(i*43.1));box(x,.94-h,.023,h+.08,i%2?'#261943':'#402153');for(let m=0;m<h-.03;m+=.028)if(sin(m*800+i)>0)box(x+.003,.96-h+m,.012,.006,i%3?'#ffc95e':'#ff6699')}
+ function balloon(x,y,r){
+  stroke(x-r*u/W*.67,y+r*.65,x,y+r*1.66,white,1.5);stroke(x+r*u/W*.67,y+r*.65,x,y+r*1.66,white,1.5);
+  disc(x,y,r,pink);g.fillStyle=gold;g.beginPath();g.ellipse(x*W,y*H,r*u*.57,r*u,0,0,tau);g.fill();
+  disc(x-r*.24*u/W,y-r*.41,.15*r,'#fffc');box(x-r*.29*u/W,y+r*1.48,.58*r*u/W,.37*r,ink);box(x-r*.23*u/W,y+r*1.5,.46*r*u/W,.12*r,mint)
+ }
+ if(!driving){
+  for(let i=0;i<6;i++)balloon(.075+i*.174,.34+sin(i*7+t*.56)*.178,.032+.017*(i%3));
+  for(let i=0;i<3;i++){let x=.09+.41*i;stroke(x,.8,x,.59,white,4);for(let a=0;a<3;a++){let v=t*1.7+a*tau/3;stroke(x,.59,x+cos(v)*.11*u/W,.59+sin(v)*.11,white,4)}disc(x,.59,.013,pink)}
+  box(0,.91,1,.09,ink);text('FIRST MISSION   /   '+jobs[k][0].toUpperCase(),.5,.968,min(18,W/24),mint);return
+ }
+ box(0,0,1,.2,'#100923d9');
+ const r=perform(S.i,trace,seedKey);
+ text(jobs[k][0].toUpperCase()+'   •   '+r.loot+' / 12   •   '+r.hits+' STRIKES',.5,.062,min(24,W/20),gold);
+ fit(jobs[k][1],.116,min(17,W/26));
+ box(.04,.191,.92,.009,'#fff3');box(.04,.191,.92*(1-p),.009,mint);
+ if(k===0){
+  let x=.91-.67*p,y=.25+target*.49;
+  for(let i=0;i<25;i++)disc(.24-i*.01,.25+avatar*.49+.09+sin(t*5-i)*.009,.008+i*.0007,'#fff6');
+  box(x-.014,.21,.028,y-.31,'#ff4675ba');box(x-.014,y+.1,.028,.75-y,'#ff4675ba');box(x-.027,y-.108,.054,.017,mint);box(x-.027,y+.092,.054,.017,mint);
+  balloon(.24,.25+avatar*.49,.066);text('HOLD ↑   /   RELEASE ↓',.5,.862,16)
+ }else if(k===1||k===3){
+  for(let i=0;i<6;i++){
+   let x=.2+.3*(i%3),y=.39+.286*Math.floor(i/3),yes=i===spot(j);
+   if(k===1&&p>=.28){box(x-.133,y-.122,.266,.244,'#22183a');text(i+1,x,y+.024,u*.058,white);continue}
+   const color=yes?(k===3?'#ff354a':gold):k===3?'#39cdf5':'#d74b99';
+   box(x-.133,y-.122,.266,.244,ink);box(x-.133,y-.122,.266,.009,color);
+   if(k===1){
+    for(let a=-2;a<=2;a++)for(let b=0;b<3;b++)box(x+a*.036-.011,y-.073+b*.04,.022,.023,yes?'#443665':color);
+    if(yes)text('⚡',x,y+.03,u*.105,gold)
+   }else{
+    box(x-.12,y-.062,.24,.083,color);box(x-.12,y-.051,.24,.012,'#fffb');
+    for(let side of [-1,1])box(x+side*.084-.009,y-.078,.018,.115,color)
+   }
+   text((i+1)+' '+(k===3?(yes?'OIL':'H₂O'):(yes?'CLINIC':'CASINO')),x,y+.092,min(18,W*.031),color)
   }
+  if(k===1)text(p<.28?'REMEMBER':'TAP THE CLINIC',.5,.854,17,gold);
+  if(k===3&&clock-grabAt<.27){let a=spot(j-1),cx=.2+.3*(a%3),cy=.39+.286*Math.floor(a/3);disc(cx,cy,.16,'#f63834');disc(cx,cy,.118,gold);text('BOOM',cx,cy+.016,min(29,W/14),ink)}
+ }else if(k===2){
+  let x=choice===null?crane():stamped;
+  box(.06,.24,.88,.018,ink);
+  for(let a of [-.05,.05])stroke(x,.25,x+a,.4,white,2);
+  box(x-.071,.4,.142,.14,'#ebecdf');box(x-.071,.44,.142,.047,pink);text('⚛',x,.493,u*.066,ink);
+  box(target-.115,.73,.23,.048,mint);
+  for(let a=0;a<9;a++)box(target-.115+.026*a,.73,.011,.048,ink);
+  stroke(x,.55,x,.72,gold,2);text('TAP TO DROP',.5,.85,17)
+ }else if(k===4){
+  let x=.5+.08*sin(t*4),y=.34+p*.31;
+  for(let a of [-1,1])disc(x+a*.061*u/W,y,.048,carbon(j)?pink:mint);
+  disc(x,y,.063,ink);text(carbon(j)?'CO₂':['O₂','N₂','H₂O'][j%3],x,y+.013,u*.041);
+  box(.04,.756,.44,.075,gold);box(.52,.756,.44,.075,mint);text('← CO₂',.26,.81,20,ink);text('OTHER →',.74,.81,20,ink)
+ }else if(k===5){
+  let y=.29+p*.46;stroke(target,.205,target,y,'#ffe55899',9);disc(target,y,.043,gold);disc(target,y,.026,white);
+  box(avatar-.145,.76,.29,.023,mint);box(avatar-.145,.783,.29,.024,ink);
+  if(clock-grabAt<.28)stroke(avatar,.76,1-avatar,.21,white,6);
+  text('SLIDE OR USE ← →',.5,.865,16)
+ }else if(k===6){
+  box(0,.42,1,.58,'#0a5263');
+  for(let a=0;a<3;a++){
+   let x=(a+.5)/3;disc(x,.51,.106,'#2bc590');disc(x,.49,.1,'#73de76');
+   if(a===slot(j)){disc(x,.435,.03,ink);disc(x-.022*u/W,.406,.02,white);disc(x+.022*u/W,.406,.02,white);text('FLY',x,.56,14,ink)}
+   else if(a===(slot(j)+1)%3){disc(x,.5,.07,'#711340');text('▼▼',x,.498,19,white)}
+   text(String(a+1),x,.67,16)
+  }
+  disc(avatar,.78,.062,mint);for(let a of [-1,1]){disc(avatar+a*.035*u/W,.739,.024,white);disc(avatar+a*.035*u/W,.739,.012,ink)}
+ }else{
+  for(let a=0;a<60;a++)box(.05+.015*a,.45,.014,.13,'hsl('+(220-a*3.67)+' 90% 60%)');
+  box(.05+.9*(target-.146),.42,.263,.19,'#67ffacd9');text('SAFE',.05+.9*target,.533,min(24,u*.05),ink);
+  box(.05+.9*avatar-.006,.365,.012,.31,white);text('HOLD LEFT TO COOL   /   RIGHT TO HEAT',.5,.76,min(18,W/26))
  }
- function car(x,y,w,c,police){
-  g.save();g.translate(x,y);g.scale(w/100,w/100);
-  rect(-52,-13,104,23,'#170d2a');rect(-45,-8,90,6,'#29ffff');
-  shape(c,[-50,-6],[-53,-31],[-38,-40],[-29,-57],[29,-57],[38,-40],[53,-31],[50,-6]);
-  shape('#231843',[-35,-39],[-26,-53],[26,-53],[35,-39]);rect(-50,-30,100,12,'#290d39');rect(-46,-28,31,7,'#ff325b');rect(15,-28,31,7,'#ff325b');rect(-10,-17,20,8,'#fff6ce');rect(-46,-36,92,3,'#fff5c5');
-  if(police){rect(-22,-63,22,7,sin(22*t)>0?'#ff234e':'#6c1d46');rect(0,-63,22,7,sin(22*t)<0?'#33ebff':'#3538aa')}
-  else{rect(-55,-44,110,5,'#180c36');for(let d of [-1,1])shape('#ff9937',[d*33,-4],[d*26,-4],[d*30,10+rand()*16])}
-  g.restore()
- }
- for(let j=11;j>=trace.length;j--){
-  let until=1.85+j*pace-(driving?t:1.57);if(until>2.8)continue;
-  let p=1/(1+max(0,until)*2.2),y=at(p),[good,bad]=course(S.i,j,seedKey),w=min(W*.18,H*.34)*p;
-  car(roadX(p,bad-1),y,w,'#d2daee',true);
-  let x=roadX(p,good-1);g.save();g.translate(x,y-w*.32);g.rotate(.785);rect(-w*.23,-w*.23,w*.46,w*.46,'#ffed70');rect(-w*.19,-w*.19,w*.38,w*.38,'#ff9e18');g.restore();type('⚡',x,y-w*.19,w*.35,'#301244')
- }
- car(roadX(1,position-1),at(1),min(W*.21,H*.37),'#ff408a',false);
- if(driving){
-  let r=perform(S.i,trace,seedKey);rect(0,0,W,38,'#110f27dd');type('⚡ '+r.loot+' / 12     •     HITS '+r.hits+'/3     •     '+max(0,Math.ceil(2.5+11*pace-clock))+'s',W/2,26,16,'#fff9d7');
-  if(clock-hitAt<.26){rect(0,0,W,H,'#ff314e55');type('BUST!',W*.5,H*.36,39,'#fff')}
-  else if(clock-grabAt<.31)type('+1',W*.5,H*.35,42,'#75ffce');
-  else if(clock<1.3)type('GET THE GOLD',W/2,H*.32,min(36,W/14),'#fff9db')
- }
+ for(let b of burst){b.life-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.vy+=dt;disc(b.x,b.y,.013*max(0,b.life),b.c)}
+ burst=burst.filter(b=>b.life>0);
+ if(clock<0){box(0,.2,1,.7,'#100a2cd9');text('7 WINS • UNDER 3 STRIKES',.5,.427,min(25,W/18),mint);text(jobs[k][2],.5,.53,min(36,W/17),white);text(clock<-.65?'READY?':'GO!',.5,.69,40,gold)}
+ else if(clock-hitAt<.23)box(0,.2,1,.65,'#ff357333');
+ else if(clock-grabAt<.23)text('+1',.5,.31,33,mint)
 }
 let storyOn=false,S,seedKey,serial,opponent=null,historyPath=null,bauMode=false,newsTimer;
-const sign=n=>n>0?'+'+n:String(n),money=n=>'$'+n.toFixed(2)+'T',heading=['The copper run','Jet fuel joyride','Concrete cowboy','Last truck to paradise','Suckers on the freeway','Treaty or treason','Frog smuggler','Exit strategy'];
+const sign=n=>n>0?'+'+n:String(n),money=n=>'$'+n.toFixed(2)+'T',heading=jobs.map(a=>a[0]);
 function count(v){return Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(2)+'M':Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(1)+'k':fmt(abs(v))}
 function impact(d){
  return [['⚡ kW / person',d.power.toFixed(2),'Goal ≥ 1.50',d.power>=1.5],['◉ Warming','+'+d.temp.toFixed(2)+'°','Goal 1 ± .05°C',abs(d.temp-1)<=.05],[d.lives<-.5?'Extra deaths':'Lives saved',count(d.lives),'vs BAU / yr',d.lives>=-.5],[d.species<-.5?'Species lost':'Species preserved',count(d.species),'vs BAU / yr',d.species>=-.5]].map(([l,v,t,good])=>'<article><small>'+l+'</small><div class="num" style="color:'+(good?'var(--mint)':'#ff997e')+'">'+v+'</div><div>'+t+'</div></article>').join('')
@@ -806,12 +943,12 @@ function campaign(key=Math.floor(Math.random()*1296),intro=true){
 }
 function sandbox(){
  mixBus?.rest();
- stopNews();storyOn=false;driving=false;historyPath=null;document.body.className='';$('switch').textContent='Night Shift';loadPlan(initial);
+ stopNews();storyOn=false;driving=false;historyPath=null;document.body.className='';$('switch').textContent='Campaign';loadPlan(initial);
 }
 $('switch').onclick=()=>{if(storyOn)sandbox();else campaign()};
 $('fresh').onclick=()=>{opponent=null;campaign()};
 $('bau').onclick=()=>business();
-$('guide').onclick=()=>show('Stay out of prison',`<p>Eight rounds. Choose one deal per round. Grid, Street and Reef are your coalition. Hit zero with any faction or collect five heat and you’re out.</p><p>Clout buys deals. Get one each round, one extra for Grid ≥8 and one for hitting both targets at round end. Missed years after 2029 cost up to three Street per round. Over 45 Gt CO₂ at round end costs one Reef.</p><p>Drive once per round for extra clout. Tap a lane or use A/D or arrows. Every three gold crates earn one clout. Three patrol hits cost two Street and add two heat. Skip the ride to lose one heat. Dirty deals add heat. Scandals resolve with the deal.</p><p>Give everyone 1.5 kW and hold +1°C ±0.05 every year from 2030 through 2050. Scores reward years held, lives saved, species preserved, coalition support and driving. Expensive grids and crashes cost points. A perfect term earns 2,500 extra.</p><button id="details">Model & sources</button>`);
+$('guide').onclick=()=>show('Stay out of prison',`<p>Eight rounds. Choose one deal per round. Grid, Street and Reef are your coalition. Hit zero with any faction or collect five heat and you’re out.</p><p>Clout buys deals. Get one each round, one extra for Grid ≥8 and one for hitting both targets at round end. Missed years after 2029 cost up to three Street per round. Over 45 Gt CO₂ at round end costs one Reef.</p><p>Each new seed shuffles eight missions. Every three successes earn one clout. Seven successes with fewer than three strikes earn the mission perk when you sign your deal. Three strikes cost two Street and add two heat. Skip a mission to lose one heat. Touch the playfield or use numbers for targets, arrows for sides and space to rise or drop. Dirty deals add heat. Scandals resolve with the deal.</p><p>Give everyone 1.5 kW and hold +1°C ±0.05 every year from 2030 through 2050. Scores reward years held, lives saved, species preserved, coalition support and driving. Expensive grids and crashes cost points. A perfect term earns 2,500 extra.</p><button id="details">Model & sources</button>`);
 $('guide').addEventListener('click',()=>$('details').onclick=$('math').onclick);
 function summary(t){
  return '<b>'+count(t.lives)+(t.lives<-.5?' extra deaths':' lives saved')+' · '+count(t.species)+(t.species<-.5?' more extinctions':' species preserved')+'</b> vs business as usual'
@@ -829,19 +966,19 @@ function storyUI(){
   desk.innerHTML='<small>'+y+' / THE DAILY DAMAGE</small><h2>'+(fired?S.end:win?'You beautiful bastard.':'Planet survives. Career doesn’t.')+'</h2><p class="headline">'+(quotes[S.end]||(win?'Nine billion people can finally argue online at the same time.':'You missed '+(21-t.held)+' years. Your statue is already a public toilet.'))+'</p><h2>★ '+fmt(t.points)+'</h2><p>'+t.held+'/21 years held. '+summary(t)+'.</p><p>'+(opponent!==null?'Rival '+fmt(opponent)+' · '+(t.points>opponent?'Beaten!':'Try again.'):'')+'</p><button class="go" id="table">Global ranks ↗</button><div class="row"><button id="again">Retry seed</button><button id="newkey">New chaos</button><button id="blast">Share</button></div><p>'+S.log.map((l,j)=>dates[j]+' · '+l.card).join('<br>')+'</p>';
   $('table').onclick=leaderboard;$('again').onclick=()=>campaign(seedKey,false);$('newkey').onclick=$('fresh').onclick;$('blast').onclick=campaignShare;return
  }
- let [title,desc,...cards]=docket(i,S),shock=scandal(S,seedKey);
+ let [title,desc,...cards]=docket(i,S),shock=scandal(S,seedKey),task=jobs[assignment(seedKey,i)];
  if(document.body.classList.contains('intro')){
-  desk.innerHTML='<small>01 / 08 • BLACKOUT BEACH • 2026</small><h2>Steal the grid.</h2><p class="headline">The casino has power. The maternity ward has candles.</p><p>You have four years to give everyone US-level electricity and cool Earth back to 2010. Then hold until 2050. Your cabinet is corrupt. Your getaway car is double-parked.</p><div class="flash"><b>FIRST JOB / The copper run</b><p>Grab gold transformer crates. Dodge the cops. Every three crates buy one extra clout for your first deal.</p>← → &nbsp; Steer or tap a lane · 13 seconds</div><button class="go" id="ride">▶ Floor it</button><div class="row"><button id="walk">Skip to politics</button><button id="sit">Continue business as usual</button></div>';
+  desk.innerHTML='<small>01 / 08 • BLACKOUT BEACH • 2026</small><h2>Steal the grid.</h2><p class="headline">The casino has power. The maternity ward has candles.</p><p>You have four years to give everyone US-level electricity and cool Earth back to 2010. Then hold until 2050. Your cabinet is corrupt. So is the thermostat.</p><div class="flash"><b>FIRST JOB / '+task[0]+'</b><p>'+task[1]+'</p>7 wins with fewer than 3 strikes → '+task[2]+'</div><button class="go" id="ride">▶ Play '+task[0]+'</button><div class="row"><button id="walk">Skip to politics</button><button id="sit">Continue business as usual</button></div>';
   $('ride').onclick=startDrive;$('walk').onclick=()=>{document.body.classList.remove('intro');storyUI()};$('sit').onclick=business;return
  }
- desk.innerHTML='<small>ROUND '+(i+1)+'/8 · '+y+' → '+dates[i+1]+' · SEED '+serial.slice(0,2)+'</small><h2>'+title+'</h2><p>'+desc+'</p><div class="flash"><b>BREAKING / </b>'+shock[0]+' <b>'+shock[1]+'</b></div>'+(route===null?'<button class="gold" id="ride">▶ '+heading[i]+' · earn clout</button>':'<small>Ride over · '+r.loot+' cargo · '+r.hits+' hits · +'+r.bonus+' clout</small>')+'<p>Pick one deal. Keep all three factions above zero.</p>'+cards.map((c,j)=>{
+ desk.innerHTML='<small>ROUND '+(i+1)+'/8 · '+y+' → '+dates[i+1]+' · SEED '+serial.slice(0,2)+'</small><h2>'+title+'</h2><p>'+desc+'</p><div class="flash"><b>BREAKING / </b>'+shock[0]+' <b>'+shock[1]+'</b></div>'+(route===null?'<button class="gold" id="ride">▶ '+task[0]+' · earn clout</button><p>'+task[1]+'<br><b>7 wins &amp; under 3 strikes → '+task[2]+'</b></p>':'<small>'+task[0]+' · '+r.loot+' wins · '+r.hits+' strikes · +'+r.bonus+' clout '+(r.loot>=7&&!r.busted?' · '+task[2]:'')+'</small>')+'<p>Pick one deal. Keep all three factions above zero.</p>'+cards.map((c,j)=>{
   const test=structuredClone(S),legal=round(test,j,route||'',seedKey),d=legal?test.log.at(-1).span.at(-1):null;
   return '<button class="job" id="deal'+j+'" '+(legal?'':'disabled')+'><span class="row"><strong>'+c.title+'</strong><em>'+c.cost+' clout</em></span><span class="desc">'+c.quote+'</span><small>'+c.rep.map((x,k)=>x?campaignNames[k]+' '+sign(x):'').filter(Boolean).join(' · ')+(['oil','rent','moon'].includes(c.special)?' · Heat +1':'')+'</small>'+(d?'<br><em>'+dates[i+1]+' → '+d.power.toFixed(2)+' kW/p · +'+d.temp.toFixed(2)+'°C'+(test.end&&test.end!=='Final edition'?' · ⚠ OUSTER':'')+'</em>':'')+'</button>'
  }).join('');
  if($('ride'))$('ride').onclick=startDrive;
  cards.forEach((c,j)=>$('deal'+j).onclick=()=>{
   if(driving||!round(S,j,route||'',seedKey))return;
-  serial+='abc'[j]+(route||'');route=null;yaw+=.72;
+  serial+='ABC'[j]+(route||'');route=null;yaw+=.72;
   let lastDeal=S.log.at(-1);
   cue(S.end?(S.end==='Final edition'&&totals(S).held===21?'win':'lose'):lastDeal.missed||lastDeal.span.some(d=>d.reefYear===d.y||d.thawYear===d.y)?'alarm':'deal');
   storyUI();$('cabinet').scrollIntoView({block:'nearest'});
@@ -870,22 +1007,22 @@ function business(){
 function challenge(str){
  if(/^[a-z0-9]{2}$/.test(str)){campaign(parseInt(str,36));return true}let state=replay(str);if(!state)return false;
  $('modal').close();opponent=totals(state).points;campaign(parseInt(str.slice(0,2),36),false);
- $('radio').textContent='Beat '+fmt(opponent)+' points. Same scandals. Same traffic. Your move.';
+ $('radio').textContent='Beat '+fmt(opponent)+' points. Same scandals. Same missions. Your move.';
  return true
 }
 function campaignShare(){
  let url='https://liseman.github.io/ecotechnotopia/#run-'+serial,t=totals(S);
  if(!S.i){serial=serial.slice(0,2)}
- let msg='I '+(S.end&&S.end!=='Final edition'?'got thrown out of office':'took over the grid')+' in Ecotechnotopia. '+fmt(t.points)+' points. Same scandals, same cops. Beat me. '+url,q=encodeURIComponent(msg);
+ let msg='I '+(S.end&&S.end!=='Final edition'?'got thrown out of office':'took over the grid')+' in Ecotechnotopia. '+fmt(t.points)+' points. Same scandals, same missions. Beat me. '+url,q=encodeURIComponent(msg);
  show('Leak the dossier','<p>This link challenges friends on your seed.</p><textarea readonly id="post"></textarea><button class="gold" id="copyrun">Copy</button><a target="_blank" href="https://x.com/intent/post?text='+q+'">X</a><a target="_blank" href="https://bsky.app/intent/compose?text='+q+'">Bluesky</a><a href="mailto:?body='+q+'">Email</a><button id="poster">Save poster</button>');
  $('post').value=msg;$('copyrun').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('copyrun').textContent='Copied'}catch{$('post').select()}};
- $('poster').onclick=()=>{let img=document.createElement('canvas');img.width=1200;img.height=675;let g=img.getContext('2d');g.fillStyle='#210f39';g.fillRect(0,0,1200,675);let c=document.body.classList.contains('intro')?road:canvas;g.drawImage(c,450,0,850,610);g.font='italic 1000 50px system-ui';g.fillStyle='#ffdf54';g.fillText('ECOTECHNOTOPIA',40,95);g.fillStyle='#ff579a';g.fillText('NIGHT SHIFT',40,155);g.fillStyle='#fff4e0';g.font='900 40px system-ui';[fmt(t.points)+' points',t.held+'/21 years held','Seed '+serial.slice(0,2)].forEach((a,i)=>g.fillText(a,40,290+i*65));g.font='bold 22px monospace';g.fillText(url,40,615,1110);let a=document.createElement('a');a.download='night-shift.png';a.href=img.toDataURL();a.click()}
+ $('poster').onclick=()=>{let img=document.createElement('canvas');img.width=1200;img.height=675;let g=img.getContext('2d');g.fillStyle='#210f39';g.fillRect(0,0,1200,675);let c=document.body.classList.contains('intro')?road:canvas;g.drawImage(c,450,0,850,610);g.font='italic 1000 50px system-ui';g.fillStyle='#ffdf54';g.fillText('ECOTECHNOTOPIA',40,95);g.fillStyle='#ff579a';g.fillText('SAVE THE PLANET',40,155);g.fillStyle='#fff4e0';g.font='900 40px system-ui';[fmt(t.points)+' points',t.held+'/21 years held','Seed '+serial.slice(0,2)].forEach((a,i)=>g.fillText(a,40,290+i*65));g.font='bold 22px monospace';g.fillText(url,40,615,1110);let a=document.createElement('a');a.download='ecotechnotopia.png';a.href=img.toDataURL();a.click()}
 }
 function rankings(items){
  const best=new Map();
  for(let it of items){
   if(it.state!=='open'||it.pull_request||it.user?.type!=='User'||!/^[-a-z0-9]{1,39}$/i.test(it.user.login))continue;
-  let key=/^NightShift v2 ([a-z0-9]{3,106})$/.exec(it.title)?.[1];
+  let key=/^(?:NightShift v2|Ecotechnotopia v3) ([a-zA-Z0-9]{3,106})$/.exec(it.title)?.[1];
   if(!key)continue;
   let st=replay(key);if(!st?.end)continue;
   let name=it.user.login,a={...totals(st),name,key,id:it.number},b=best.get(name);
