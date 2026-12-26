@@ -277,7 +277,7 @@ dialog.raiding{background:#080e1b;color:#ffeecb;border:1px solid #64879c;padding
  opacity:.83
 }
 #world3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
- background:radial-gradient(circle at 50% 45.9%,#20b7ffcc calc(var(--diameter,0px)*.48),#448afa5e calc(var(--diameter,0px)*.516),#2866ff26 calc(var(--diameter,0px)*.56),transparent calc(var(--diameter,0px)*.65))}
+ background:radial-gradient(circle at 50% var(--cy,50%),#20b7ffcc calc(var(--diameter,0px)*.48),#448afa5e calc(var(--diameter,0px)*.516),#2866ff26 calc(var(--diameter,0px)*.56),transparent calc(var(--diameter,0px)*.65))}
 #map{touch-action:none;cursor:grab}
 #camera{position:absolute;right:13px;bottom:14px;display:flex;gap:4px;align-items:center}
 #camera button{padding:5px;height:32px;border-radius:6px;min-width:30px;background:#0c142dde;box-shadow:none;font-size:18px;line-height:1;font-weight:800}
@@ -1816,7 +1816,7 @@ function structure(type,xform,seed=0){
 function createIsland(canvas,{hover,select}){
  const surface=$('world3d'),hud=canvas.getContext('2d');
  const {sin,cos,min,max,abs,sqrt,hypot,PI,round}=Math,TAU=2*PI;
- const R=4.24,D=16.5,homeAngle=.66,homePitch=.415,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const R=4.24,D=16.5,homeAngle=.66,homePitch=.35,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],mul=(a,t)=>[a[0]*t,a[1]*t,a[2]*t];
  const unit=a=>mul(a,1/(hypot(...a)||1)),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -1825,11 +1825,14 @@ function createIsland(canvas,{hover,select}){
  let W=0,H=0,dpr=1,f=0,cx=0,cy=0,right,up,eye,view,dirty=true,batch=[],activeMesh,t=0,flashes=[],last=0,pending=false;
  let angle=homeAngle,pitch=homePitch,zoom=1,auto=!quiet,drag=null,held=-1,lock=false;
  function camera(){
-  const a=angle+(auto?1.67*Math.exp(-1.42*t)+.115*sin(t*.61):0);
-  const p=pitch+(auto?.44*Math.exp(-1.48*t)+.043*sin(.47*t):0);
+  const a=angle+(auto?1.96*Math.exp(-1.06*t)+.20*sin(t*.64):0);
+  const p=pitch+(auto?.64*Math.exp(-1.13*t)+.07*sin(.57*t):0);
   eye=[sin(a)*sin(p),cos(p),cos(a)*sin(p)];right=[cos(a),0,-sin(a)];up=cross(eye,right);
   const radius=min(H*.415,W*.423)*zoom*(auto?1+.26*Math.exp(-1.64*t):1);
-  f=radius*sqrt(D*D-R*R)/R;cx=W/2;cy=H*.459-(zoom-1)*H*.15;
+  f=radius*sqrt(D*D-R*R)/R;cx=W/2;const target=sin(p)*(R+.265)*f/(D-cos(p)*(R+.265));
+  // Keep the capital in frame even close to the horizon or at full zoom.
+  cy=H*.475+.30*target+.78*max(0,target-H*.20);
+  surface.style.setProperty('--cy',cy+'px');
   surface.style.setProperty('--diameter',(2*radius)+'px')
  }
  function project(pt){
@@ -2043,6 +2046,17 @@ function createIsland(canvas,{hover,select}){
  }
  function graphics(){
   const k=min(1.18,max(.7,W/755)),v=view;
+  const radius=f*R/sqrt(D*D-R*R);
+  for(let j=0;j<130;j++){
+   const x=W*roll(104,j),y=H*roll(444,j);
+   if(hypot(x-cx,y-cy)<radius*1.11)continue;
+   const r=(.65+.33*sin(t+j*8.14))*(j%6?1.1:2.1);
+   if(!(j%6)){
+    const glow=hud.createRadialGradient(x,y,0,x,y,13*r);glow.addColorStop(0,'#41ceff85');glow.addColorStop(1,'#2577ef00');dot2(x,y,13*r,glow);
+    hud.fillStyle='#90dfffaa';hud.fillRect(x-.45,y-4*r,.9,8*r);hud.fillRect(x-3*r,y-.45,6*r,.9)
+   }
+   dot2(x,y,r,'#e6fcff')
+  }
   for(const [i,j] of v.links){
    if(!visible(i)||!visible(j))continue;
    const [a,b]=project(at(i,.34)),[x,y]=project(at(j,.34)),p=.31+.38*((t*.97)%1);
@@ -2100,8 +2114,8 @@ function createIsland(canvas,{hover,select}){
  }
  function hold(){
   if(!auto)return;
-  angle+=1.67*Math.exp(-1.42*t)+.115*sin(t*.61);
-  pitch+=.44*Math.exp(-1.48*t)+.043*sin(.47*t);
+  angle+=1.96*Math.exp(-1.06*t)+.20*sin(t*.64);
+  pitch+=.64*Math.exp(-1.13*t)+.07*sin(.57*t);
   zoom*=1+.26*Math.exp(-1.64*t);auto=false;lock=true
  }
  function orbit(a,h){
@@ -2139,7 +2153,7 @@ function createIsland(canvas,{hover,select}){
  $('tiltCam').onclick=()=>{
   hold();over(-1);
   if(pitch>.83){reset();return}
-  angle+=.52;zoom=1.14;orbit(angle,1.06)
+  angle+=.52;zoom=1.42;orbit(angle,1.09)
  };
  $('plusCam').onclick=()=>{hold();zoom=min(1.84,zoom+.22);lock=true;queue()};
  $('minusCam').onclick=()=>{hold();zoom=max(.72,zoom-.22);lock=true;queue()};
